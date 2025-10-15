@@ -1,3 +1,5 @@
+dm_raid_clear_failed_devices
+dm_raid_count_failed_devices
 dm_tree_node_add_cache_target
 dm_tree_node_add_integrity_target
 dm_tree_node_add_vdo_target
