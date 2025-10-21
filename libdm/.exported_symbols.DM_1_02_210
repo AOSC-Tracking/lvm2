@@ -1,5 +1,8 @@
+dm_device_list_destroy
 dm_raid_clear_failed_devices
 dm_raid_count_failed_devices
+dm_task_get_device_list
+dm_task_skip_reload_params_compare
 dm_tree_node_add_cache_target
 dm_tree_node_add_integrity_target
 dm_tree_node_add_vdo_target
