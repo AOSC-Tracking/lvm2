@@ -2648,6 +2648,80 @@ void *dm_hash_lookup_with_count(struct dm_hash_table *t, const char *key, int *c
 	     v = dm_hash_get_next((h), v))
 
 /****************
+ * radix tree functions
+ ****************/
+
+struct dm_radix_tree;
+
+union dm_radix_value {
+	void *ptr;
+	uint64_t n;
+};
+
+typedef void (*dm_radix_value_dtr)(void *context, union dm_radix_value v);
+
+// dtr will be called on any deleted entries.  dtr may be NULL.
+struct dm_radix_tree *dm_radix_tree_create(dm_radix_value_dtr dtr, void *dtr_context);
+void dm_radix_tree_destroy(struct dm_radix_tree *rt);
+
+unsigned dm_radix_tree_size(struct dm_radix_tree *rt);
+bool dm_radix_tree_insert(struct dm_radix_tree *rt, const void *key, size_t keylen, union dm_radix_value v);
+bool dm_radix_tree_remove(struct dm_radix_tree *rt, const void *key, size_t keylen);
+// Returns: 1 success
+//	    0 failure during insert
+//	   -1 key had already existing value (that was updated)
+int dm_radix_tree_uniq_insert(struct dm_radix_tree *rt, const void *key, size_t keylen, union dm_radix_value v);
+
+// Returns the number of values removed
+unsigned dm_radix_tree_remove_prefix(struct dm_radix_tree *rt, const void *prefix, size_t prefix_len);
+
+bool dm_radix_tree_lookup(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value *result);
+
+// The radix tree stores entries in lexicographical order.  Which means
+// we can iterate entries, in order.  Or iterate entries with a particular
+// prefix.
+struct dm_radix_tree_iterator {
+	// Returns false if the iteration should end.
+	bool (*visit)(struct dm_radix_tree_iterator *it,
+		      const void *key, size_t keylen, union dm_radix_value v);
+};
+
+void dm_radix_tree_iterate(struct dm_radix_tree *rt, const void *key, size_t keylen,
+			struct dm_radix_tree_iterator *it);
+
+// Alternative traversing radix_tree.
+// Builds whole set all radix_tree  nr_values values.
+// After use, free(values).
+bool dm_radix_tree_values(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value **values, unsigned *nr_values);
+
+// Checks that some constraints on the shape of the tree are
+// being held.  For debug only.
+bool dm_radix_tree_is_well_formed(struct dm_radix_tree *rt);
+void dm_radix_tree_dump(struct dm_radix_tree *rt, FILE *out);
+
+// Shortcut for ptr value return
+// Note: if value would be NULL, it's same result for not/found case.
+static inline void *dm_radix_tree_lookup_ptr(struct dm_radix_tree *rt, const void *key, size_t keylen)
+{
+	union dm_radix_value v;
+	return dm_radix_tree_lookup(rt, key, keylen, &v) ? v.ptr : NULL;
+}
+
+static inline bool dm_radix_tree_insert_ptr(struct dm_radix_tree *rt, const void *key, size_t keylen, void *ptr)
+{
+	union dm_radix_value v = { .ptr = ptr };
+	return dm_radix_tree_insert(rt, key, keylen, v);
+}
+
+static inline int dm_radix_tree_uniq_insert_ptr(struct dm_radix_tree *rt, const void *key, size_t keylen, void *ptr)
+{
+	union dm_radix_value v = { .ptr = ptr };
+	return dm_radix_tree_uniq_insert(rt, key, keylen, v);
+}
+
+/****************
  * list functions
  ****************/
 

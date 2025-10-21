@@ -23,6 +23,7 @@ SOURCES =\
 	datastruct/bitset.c \
 	datastruct/hash.c \
 	datastruct/list.c \
+	datastruct/radix-tree.c \
 	libdm-common.c \
 	libdm-config.c \
 	libdm-deptree.c \
