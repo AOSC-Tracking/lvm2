@@ -33,6 +33,12 @@
 #include <stdio.h>
 #include <stddef.h> /* offsetof */
 
+/*
+ * Container of macro - get the containing structure from a member pointer
+ */
+#define dm_container_of(v, t, head) \
+	((t *)((char *)(v) - offsetof(t, head)))
+
 #ifndef __GNUC__
 # define __typeof__ typeof
 #endif
@@ -2829,7 +2835,7 @@ struct dm_list *dm_list_next(const struct dm_list *head, const struct dm_list *e
  * contained in a structure of type t, return the containing structure.
  */
 #define dm_list_struct_base(v, t, head) \
-    ((t *)((char *)(v) - offsetof(t, head)))
+    dm_container_of(v, t, head)
 
 /*
  * Given the address v of an instance of 'struct dm_list list' contained in
@@ -2842,7 +2848,7 @@ struct dm_list *dm_list_next(const struct dm_list *head, const struct dm_list *e
  * return another element f.
  */
 #define dm_struct_field(v, t, e, f) \
-    (((t *)((uintptr_t)(v) - offsetof(t, e))->f)
+    (dm_container_of(v, t, e)->f)
 
 /*
  * Given the address v of a known element e in a known structure of type t,

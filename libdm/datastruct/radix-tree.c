@@ -14,8 +14,6 @@
 
 #include <stddef.h>  // offsetof
 
-#define container_of(v, t, head) \
-    ((t *)((char *)(v) - offsetof(t, head)))
 
 #ifdef SIMPLE_RADIX_TREE
 #include "radix-tree-simple.c"
@@ -35,7 +33,7 @@ static bool _visitor(struct dm_radix_tree_iterator *it,
 		     const void *key, size_t keylen,
 		     union dm_radix_value v)
 {
-	struct visitor *vt = container_of(it, struct visitor, it);
+	struct visitor *vt = dm_container_of(it, struct visitor, it);
 
 	if (vt->pos >= vt->nr_entries)
 		return false;
