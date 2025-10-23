@@ -68,9 +68,9 @@ struct volume_group {
 	struct profile *profile;
 	uint64_t status;
 
-	struct radix_tree *lv_names;    /* maintained tree for LV names within VG */
-	struct radix_tree *lv_uuids;    /* LV uuid (when searching committed metadata) */
-	struct radix_tree *pv_names;    /* PV names used for metadata import */
+	struct dm_radix_tree *lv_names;    /* maintained tree for LV names within VG */
+	struct dm_radix_tree *lv_uuids;    /* LV uuid (when searching committed metadata) */
+	struct dm_radix_tree *pv_names;    /* PV names used for metadata import */
 
 	struct id id;
 	const char *name;

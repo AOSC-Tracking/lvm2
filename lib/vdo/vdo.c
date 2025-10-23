@@ -24,7 +24,6 @@
 #include "lib/metadata/lv_alloc.h"
 #include "lib/metadata/segtype.h"
 #include "lib/mm/memlock.h"
-#include "base/memory/zalloc.h"
 
 static const char _vdo_module[] = MODULE_NAME_VDO;
 static unsigned _feature_mask;
@@ -605,8 +604,8 @@ int init_vdo_segtypes(struct cmd_context *cmd,
 {
 	struct segment_type *segtype, *pool_segtype;
 
-	if (!(segtype = zalloc(sizeof(*segtype))) ||
-	    !(pool_segtype = zalloc(sizeof(*segtype)))) {
+	if (!(segtype = dm_zalloc(sizeof(*segtype))) ||
+	    !(pool_segtype = dm_zalloc(sizeof(*segtype)))) {
 		log_error("Failed to allocate memory for VDO segtypes.");
 		free(segtype);
 		return 0;

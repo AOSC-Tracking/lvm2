@@ -20,8 +20,8 @@
 #include "libdevmapper-event.h"
 #include "dmeventd.h"
 
+#include "libdm/libdevmapper.h"
 #include "libdm/misc/dm-logging.h"
-#include "base/memory/zalloc.h"
 
 #include "libdaemon/server/daemon-stray.h"
 
@@ -313,7 +313,7 @@ static void _free_dso_data(struct dso_data *data)
 
 static struct dso_data *_alloc_dso_data(struct message_data *data)
 {
-	struct dso_data *ret = (__typeof__(ret)) zalloc(sizeof(*ret));
+	struct dso_data *ret = (__typeof__(ret)) dm_zalloc(sizeof(*ret));
 
 	if (!ret)
 		return_NULL;
@@ -460,7 +460,7 @@ static struct thread_status *_alloc_thread_status(const struct message_data *dat
 {
 	struct thread_status *thread;
 
-	if (!(thread = zalloc(sizeof(*thread)))) {
+	if (!(thread = dm_zalloc(sizeof(*thread)))) {
 		log_error("Cannot create new thread, out of memory.");
 		return NULL;
 	}
@@ -2663,7 +2663,7 @@ static int _restart_dmeventd(struct dm_event_fifos *fifos)
 			++count;
 		}
 
-	if (!(_initial_registrations = zalloc(sizeof(char*) * (count + 1)))) {
+	if (!(_initial_registrations = dm_zalloc(sizeof(char*) * (count + 1)))) {
 		fprintf(stderr, "Memory allocation registration failed.\n");
 		goto bad;
 	}

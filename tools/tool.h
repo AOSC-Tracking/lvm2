@@ -18,7 +18,6 @@
 #ifndef _LVM_TOOL_H
 #define _LVM_TOOL_H
 
-#include "base/memory/zalloc.h"
 #include "libdm/libdevmapper.h"
 #include "lib/misc/util.h"
 

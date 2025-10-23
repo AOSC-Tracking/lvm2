@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 #include "lib/device/device.h"
@@ -83,7 +82,7 @@ struct dev_filter *composite_filter_create(int n, struct dev_filter **filters)
 	memcpy(filters_copy, filters, sizeof(*filters) * n);
 	filters_copy[n] = NULL;
 
-	if (!(cft = zalloc(sizeof(*cft)))) {
+	if (!(cft = dm_zalloc(sizeof(*cft)))) {
 		log_error("Composite filters allocation failed.");
 		free(filters_copy);
 		return NULL;

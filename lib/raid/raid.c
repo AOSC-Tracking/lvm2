@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/metadata/segtype.h"
 #include "lib/display/display.h"
@@ -669,7 +668,7 @@ static struct segment_type *_init_raid_segtype(struct cmd_context *cmd,
 					       const char *dso,
 					       uint64_t monitored)
 {
-	struct segment_type *segtype = zalloc(sizeof(*segtype));
+	struct segment_type *segtype = dm_zalloc(sizeof(*segtype));
 
 	if (!segtype) {
 		log_error("Failed to allocate memory for %s segtype",

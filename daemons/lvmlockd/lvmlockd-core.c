@@ -544,7 +544,7 @@ struct lockspace *alloc_lockspace(void)
 {
 	struct lockspace *ls;
 
-	if (!(ls = zalloc(sizeof(struct lockspace)))) {
+	if (!(ls = dm_zalloc(sizeof(struct lockspace)))) {
 		log_error("out of memory for lockspace");
 		return NULL;
 	}

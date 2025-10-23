@@ -230,7 +230,7 @@ static void _no_outstanding_expectations(struct mock_engine *e)
 
 static struct mock_engine *_to_mock(struct io_engine *e)
 {
-	return container_of(e, struct mock_engine, e);
+	return dm_container_of(e, struct mock_engine, e);
 }
 
 static void _mock_destroy(struct io_engine *e)

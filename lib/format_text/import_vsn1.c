@@ -26,7 +26,6 @@
 #include "lib/format_text/text_import.h"
 #include "lib/config/defaults.h"
 #include "lib/datastruct/str_list.h"
-#include "base/data-struct/radix-tree.h"
 
 typedef int (*section_fn) (struct cmd_context *cmd,
 			   struct format_type *fmt,
@@ -197,7 +196,7 @@ static int _read_pv(struct cmd_context *cmd,
 	 * Add the pv to the pv hash for quick lookup when we read
 	 * the lv segments.
 	 */
-	if (!radix_tree_insert_ptr(vg->pv_names, pvn->key, strlen(pvn->key), pv))
+	if (!dm_radix_tree_insert_ptr(vg->pv_names, pvn->key, strlen(pvn->key), pv))
                 return_0;
 
 	if (!(pvn = pvn->child)) {
@@ -1059,7 +1058,7 @@ static struct volume_group *_read_vg(struct cmd_context *cmd,
 	 * The pv_names memorizes the pv section names -> pv
 	 * structures.
 	 */
-	if (!(vg->pv_names = radix_tree_create(NULL, NULL))) {
+	if (!(vg->pv_names = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Couldn't create pv_names radix tree.");
 		goto bad;
 	}
@@ -1068,7 +1067,7 @@ static struct volume_group *_read_vg(struct cmd_context *cmd,
 	 * The lv_names radix_tree memorizes the lv section names -> lv
 	 * structures.
 	 */
-	if (!(vg->lv_names = radix_tree_create(NULL, NULL))) {
+	if (!(vg->lv_names = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Couldn't create lv_names radix tree.");
 		goto bad;
 	}
@@ -1259,7 +1258,7 @@ static struct volume_group *_read_vg(struct cmd_context *cmd,
 		vg_set_fid(vg, fid);
 
 	if (vg->pv_names) {
-		radix_tree_destroy(vg->pv_names);
+		dm_radix_tree_destroy(vg->pv_names);
 		vg->pv_names = NULL; /* PV names are no longer valid outside of _read_vg() */
 	}
 

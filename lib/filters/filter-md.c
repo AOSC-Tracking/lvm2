@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 #include "lib/commands/toolcontext.h"
@@ -135,7 +134,7 @@ struct dev_filter *md_filter_create(struct cmd_context *cmd, struct dev_types *d
 {
 	struct dev_filter *f;
 
-	if (!(f = zalloc(sizeof(*f)))) {
+	if (!(f = dm_zalloc(sizeof(*f)))) {
 		log_error("md filter allocation failed");
 		return NULL;
 	}

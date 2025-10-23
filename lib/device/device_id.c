@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/device/device_id.h"
 #include "lib/device/dev-type.h"
@@ -112,7 +111,7 @@ static uint64_t _new_refresh_timestamp(struct cmd_context *cmd)
 char *strdup_pvid(char *pvid)
 {
 	char *buf;
-	if (!(buf = zalloc(ID_LEN + 1)))
+	if (!(buf = dm_zalloc(ID_LEN + 1)))
 		return_NULL;
 	dm_strncpy(buf, pvid, ID_LEN + 1);
 	return buf;
@@ -696,7 +695,7 @@ struct dev_wwid *dev_add_wwid(char *id, int dw_type, int is_nvme, struct dm_list
 	   doesn't begin with a prefix recognized by lvm, e.g. that
 	   comes from sysfs wwid. */
 
-	if (!(dw = zalloc(sizeof(*dw))))
+	if (!(dw = dm_zalloc(sizeof(*dw))))
 		return_NULL;
 	/* Copy id string with upto DEV_WWID_SIZE characters */
 	dm_strncpy(dw->id, id, sizeof(dw->id));
@@ -1421,7 +1420,7 @@ int device_ids_read(struct cmd_context *cmd)
 		if (!idtype || !idname)
 			continue;
 
-		if (!(du = zalloc(sizeof(struct dev_use)))) {
+		if (!(du = dm_zalloc(sizeof(struct dev_use)))) {
 			log_warn("WARNING: Failed to process devices file entry.");
 			continue;
 		}
@@ -2209,7 +2208,7 @@ id_done:
 		found_id = 0;
 	}
 	if (!found_id) {
-		if (!(id = zalloc(sizeof(struct dev_id)))) {
+		if (!(id = dm_zalloc(sizeof(struct dev_id)))) {
 			free((char *)idname);
 			return_0;
 		}
@@ -2358,7 +2357,7 @@ id_done:
 	if (!update_du) {
 		log_debug("Adding new entry to devices file for %s PVID %s %s %s.",
 			  dev_name(dev), pvid, idtype_to_str(id->idtype), id->idname);
-		if (!(du = zalloc(sizeof(struct dev_use))))
+		if (!(du = dm_zalloc(sizeof(struct dev_use))))
 			return_0;
 	} else {
 		du = update_du;
@@ -2694,7 +2693,7 @@ static int _match_du_to_dev(struct cmd_context *cmd, struct dev_use *du, struct 
 		idname = dev_name(dev);
 
 		if (!strcmp(du->idname, idname) || (is_dm && _match_dm_names(cmd, du->idname, dev))) {
-			if (!(id = zalloc(sizeof(struct dev_id))))
+			if (!(id = dm_zalloc(sizeof(struct dev_id))))
 				return_0;
 			id->idtype = DEV_ID_TYPE_DEVNAME;
 			id->idname = strdup(du->idname);
@@ -2769,7 +2768,7 @@ static int _match_du_to_dev(struct cmd_context *cmd, struct dev_use *du, struct 
 		}
 	}
 
-	if (!(id = zalloc(sizeof(struct dev_id))))
+	if (!(id = dm_zalloc(sizeof(struct dev_id))))
 		return_0;
 
 	idname = device_id_system_read(cmd, dev, du->idtype);
@@ -2837,7 +2836,7 @@ static int _match_du_to_dev(struct cmd_context *cmd, struct dev_use *du, struct 
 
 		dm_list_iterate_items(dw, &dev->wwids) {
 			if (!strcmp(dw->id, du_idname)) {
-				if (!(id = zalloc(sizeof(struct dev_id))))
+				if (!(id = dm_zalloc(sizeof(struct dev_id))))
 					return_0;
 				/* scsi/nvme types are 1,2,3 and idtypes are DEV_ID_TYPE_ */
 				if (dev_is_nvme(dev))
@@ -3151,7 +3150,7 @@ static void _get_devs_with_serial_numbers(struct cmd_context *cmd, struct dm_lis
 			if (str_list_match_item(serial_str_list, idname)) {
 				if (!(devl = dm_pool_zalloc(cmd->mem, sizeof(*devl))))
 					goto next_free;
-				if (!(id = zalloc(sizeof(struct dev_id))))
+				if (!(id = dm_zalloc(sizeof(struct dev_id))))
 					goto next_free;
 				id->idtype = DEV_ID_TYPE_SYS_SERIAL;
 				id->idname = (char *)idname;
@@ -3523,7 +3522,7 @@ void device_ids_validate(struct cmd_context *cmd, struct dm_list *scanned_devs, 
 			dup_devname1 = strdup(devname);
 			dup_devname2 = strdup(devname);
 			dup_devname3 = strdup(devname);
-			id = zalloc(sizeof(struct dev_id));
+			id = dm_zalloc(sizeof(struct dev_id));
 			if (!dup_devname1 || !dup_devname2 || !dup_devname3 || !id) {
 				free(dup_devname1);
 				free(dup_devname2);
@@ -4352,7 +4351,7 @@ void device_ids_search(struct cmd_context *cmd, struct dm_list *new_devs,
 			log_debug("Found new device name %s for PVID %s.", devname, du->pvid ?: "");
 		}
 
-		id = zalloc(sizeof(struct dev_id));
+		id = dm_zalloc(sizeof(struct dev_id));
 
 		if (!id || !new_devname || !new_idname || !new_idname2) {
 			free(id);

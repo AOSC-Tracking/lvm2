@@ -495,7 +495,7 @@ int lm_add_resource_idm(struct lockspace *ls, struct resource *r)
 	struct rd_idm *rdi = (struct rd_idm *)r->lm_data;
 
 	if (r->type == LD_RT_GL || r->type == LD_RT_VG) {
-		rdi->vb = zalloc(sizeof(struct val_blk));
+		rdi->vb = dm_zalloc(sizeof(struct val_blk));
 		if (!rdi->vb)
 			return -ENOMEM;
 	}

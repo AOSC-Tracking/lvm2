@@ -16,7 +16,6 @@
 #define BCACHE_H
 
 #include "libdm/libdevmapper.h"
-#include "base/memory/container_of.h"
 
 #include <linux/fs.h>
 #include <stdint.h>

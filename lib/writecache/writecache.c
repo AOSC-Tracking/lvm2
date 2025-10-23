@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/commands/toolcontext.h"
 #include "lib/metadata/segtype.h"
@@ -372,7 +371,7 @@ static const struct segtype_handler _writecache_ops = {
 int init_writecache_segtypes(struct cmd_context *cmd,
 			struct segtype_library *seglib)
 {
-	struct segment_type *segtype = zalloc(sizeof(*segtype));
+	struct segment_type *segtype = dm_zalloc(sizeof(*segtype));
 
 	if (!segtype) {
 		log_error("Failed to allocate memory for writecache segtype");

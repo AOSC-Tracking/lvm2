@@ -20,7 +20,6 @@
 #define _LVM_LIB_H
 
 #include "libdm/libdevmapper.h"
-#include "base/memory/zalloc.h"
 #include "lib/misc/intl.h"
 #include "lib/misc/util.h"
 

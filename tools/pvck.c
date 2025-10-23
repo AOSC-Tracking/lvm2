@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "tools.h"
 #include "lib/format_text/format-text.h"
 #include "lib/format_text/layout.h"
@@ -104,7 +103,7 @@ static char *_chars_to_hexstr(const void *in, void *out, int num, int max, const
 	int off = 0;
 	int ret;
 
-	if (!(tmp = zalloc(max))) {
+	if (!(tmp = dm_zalloc(max))) {
 		log_print("CHECK: no mem for printing %s", field);
 		return out;
 	}
@@ -229,7 +228,7 @@ static void _copy_out_metadata(char *buf, uint32_t start, uint32_t first_start, 
 	/* terminating 0 byte */
 	new_len++;
 
-	if (!(new_buf = zalloc(new_len)))
+	if (!(new_buf = dm_zalloc(new_len)))
 		return;
 
 	if (len_a) {
@@ -849,7 +848,7 @@ static int _dump_meta_area(struct device *dev, struct devicefile *def, const cha
 	if (!tofile)
 		return_0;
 
-	if (!(meta_buf = zalloc(mda_size + 1)))
+	if (!(meta_buf = dm_zalloc(mda_size + 1)))
 		return_0;
 
 	if (!_read_bytes(dev, def, mda_offset, mda_size, meta_buf)) {
@@ -898,7 +897,7 @@ static int _dump_current_text(struct device *dev, struct devicefile *def,
 	int ri = rlocn_index; /* 0 or 1 */
 	int bad = 0;
 
-	if (!(meta_buf = zalloc(meta_size + 1))) {
+	if (!(meta_buf = dm_zalloc(meta_size + 1))) {
 		log_print("CHECK: mda_header_%d.raw_locn[%d] no mem for metadata text size %llu", mn, ri,
 			  (unsigned long long)meta_size);
 		return 0;
@@ -1363,7 +1362,7 @@ static int _dump_mda_header(struct cmd_context *cmd, struct settings *set,
 	 * looking at all copies of the metadata in the area
 	 */
 	if (print_metadata == PRINT_ALL) {
-		if (!(mda_buf = zalloc(mda_size + 1)))
+		if (!(mda_buf = dm_zalloc(mda_size + 1)))
 			goto_out;
 
 		if (!_read_bytes(dev, def, mda_offset, mda_size, mda_buf)) {
@@ -1745,7 +1744,7 @@ static int _dump_search(struct cmd_context *cmd, const char *dump, struct settin
 	log_print("Searching for metadata at offset %llu size %llu",
 		  (unsigned long long)mda_offset, (unsigned long long)mda_size);
 
-	if (!(buf = zalloc(mda_size + 1)))
+	if (!(buf = dm_zalloc(mda_size + 1)))
 		return_0;
 
 	if (!_read_bytes(dev, def, mda_offset, mda_size, buf)) {
@@ -2699,7 +2698,7 @@ static int _backup_file_to_raw_metadata(char *back_buf, uint64_t back_size,
 
 	text_max = back_size * 2;
 
-	if (!(text_buf = zalloc(text_max)))
+	if (!(text_buf = dm_zalloc(text_max)))
 		return_0;
 
 	p = back_buf;
@@ -2827,7 +2826,7 @@ static int _dump_backup_to_raw(struct cmd_context *cmd, struct settings *set)
 		goto fail_close;
 	}
 
-	if (!(back_buf = zalloc(back_size)))
+	if (!(back_buf = dm_zalloc(back_size)))
 		goto fail_close;
 
 	rv = read(fd, back_buf, back_size);
