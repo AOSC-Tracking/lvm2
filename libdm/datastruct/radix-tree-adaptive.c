@@ -188,8 +188,8 @@ static bool _insert_unset(struct dm_radix_tree *rt, struct value *v, const uint8
 		v->value = rv;
 		rt->nr_entries++;
 	} else {
-		// prefix -> value
-		struct prefix_chain *pc = dm_zalloc(sizeof(*pc) + len);
+		// prefix -> value (all fields explicitly initialized)
+		struct prefix_chain *pc = dm_malloc(sizeof(*pc) + len);
 		if (!pc)
 			return false;
 
@@ -264,7 +264,8 @@ static bool _insert_prefix_chain(struct dm_radix_tree *rt, struct value *v, cons
 			if (kb[i] != pc->prefix[i])
 				break;
 
-		if (!(pc2 = dm_zalloc(sizeof(*pc2) + pc->len - i)))
+		// All fields of pc2 are explicitly initialized
+		if (!(pc2 = dm_malloc(sizeof(*pc2) + pc->len - i)))
 			return false;
 		pc2->len = pc->len - i;
 		memmove(pc2->prefix, pc->prefix + i, pc2->len);
@@ -441,7 +442,8 @@ static bool _insert(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb
 			v->value = rv;
 
 		} else {
-			struct value_chain *vc = dm_zalloc(sizeof(*vc));
+			// All fields explicitly initialized
+			struct value_chain *vc = dm_malloc(sizeof(*vc));
 			if (!vc)
 				return false;
 
@@ -569,21 +571,6 @@ int dm_radix_tree_uniq_insert(struct dm_radix_tree *rt, const void *key, size_t 
 		((entries != rt->nr_entries) ? 1 : -1) : 0;
 }
 
-// Note the degrade functions also free the original node.
-static void _degrade_to_n4(struct node16 *n16, struct value *result)
-{
-	struct node4 *n4 = dm_zalloc(sizeof(*n4));
-
-	assert(n4 != NULL);
-
-	n4->nr_entries = n16->nr_entries;
-	memcpy(n4->keys, n16->keys, n16->nr_entries * sizeof(*n4->keys));
-	memcpy(n4->values, n16->values, n16->nr_entries * sizeof(*n4->values));
-	free(n16);
-
-	result->type = NODE4;
-	result->value.ptr = n4;
-}
 
 static void _degrade_to_n16(struct node48 *n48, struct value *result)
 {
@@ -665,9 +652,10 @@ static bool _remove(struct dm_radix_tree *rt, struct value *root, const uint8_t 
 			return true;
 
 		} else if (root->type == VALUE_CHAIN) {
+			// Free value_chain after copying child out
 			vc = root->value.ptr;
 			_dtr(rt, vc->value);
-			memcpy(root, &vc->child, sizeof(*root));
+			*root = vc->child;
 			dm_free(vc);
 			return true;
 
@@ -741,8 +729,9 @@ static bool _remove(struct dm_radix_tree *rt, struct value *root, const uint8_t 
 					}
 
 					n16->nr_entries--;
-					if (n16->nr_entries <= 4) {
-						_degrade_to_n4(n16, root);
+					if (!n16->nr_entries) {
+						free(n16);
+						root->type = UNSET;
 					}
 				}
 				return r;
@@ -897,8 +886,10 @@ static bool _remove_subtree(struct dm_radix_tree *rt, struct value *root, const 
 					}
 
 					n16->nr_entries--;
-					if (n16->nr_entries <= 4)
-						_degrade_to_n4(n16, root);
+					if (!n16->nr_entries) {
+						free(n16);
+						root->type = UNSET;
+					}
 				}
 				return r;
 			}
