@@ -2082,6 +2082,12 @@ libdaemon/Makefile
 libdaemon/client/Makefile
 libdaemon/server/Makefile
 libdm/Makefile
+libdm/base/Makefile
+libdm/base/libdevmapper-base.pc
+libdm/core/Makefile
+libdm/core/libdevmapper-core.pc
+libdm/stats/Makefile
+libdm/stats/libdevmapper-stats.pc
 libdm/dm-tools/Makefile
 libdm/libdevmapper.pc
 man/Makefile
