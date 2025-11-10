@@ -28,6 +28,7 @@ SOURCES =\
 	libdm-config.c \
 	libdm-deptree.c \
 	libdm-file.c \
+	libdm-log.c \
 	libdm-report.c \
 	libdm-stats.c \
 	libdm-string.c \
