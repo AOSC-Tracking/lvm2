@@ -1,0 +1,100 @@
+#
+# Copyright (C) 2001-2004 Sistina Software, Inc. All rights reserved.
+# Copyright (C) 2004-2025 Red Hat, Inc. All rights reserved.
+#
+# This file is part of the device-mapper userspace tools.
+#
+# This copyrighted material is made available to anyone wishing to use,
+# modify, copy, or redistribute it subject to the terms and conditions
+# of the GNU Lesser General Public License v.2.1.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with this program; if not, write to the Free Software Foundation,
+# Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+
+srcdir = @srcdir@
+top_srcdir = @top_srcdir@
+top_builddir = @top_builddir@
+abs_srcdir = @abs_srcdir@
+
+SOURCES =\
+	ioctl/libdm-iface.c \
+	libdm-common.c \
+	libdm-deptree.c \
+	libdm-targets.c \
+	raid/raid_parser.c \
+	vdo/status.c \
+	vdo/vdo_reader.c \
+	vdo/vdo_target.c
+
+INCLUDES = -I$(srcdir)/ioctl -I$(top_srcdir)/libdm -I$(top_srcdir)/libdm/base
+
+ifeq ("@STATIC_LINK@", "yes")
+LIB_STATIC = libdevmapper-core.a
+endif
+
+ifeq ("@SHARED_LINK@", "yes")
+LIB_SHARED = libdevmapper-core.$(LIB_SUFFIX)
+LIB_VERSION = $(LIB_VERSION_DM)
+TARGETS = libdevmapper-core.$(LIB_SUFFIX).$(LIB_VERSION)
+endif
+
+CFLOW_LIST = $(SOURCES)
+CFLOW_LIST_TARGET = libdevmapper-core.cflow
+
+EXPORTED_HEADER = $(srcdir)/libdevmapper-core.h
+EXPORTED_FN_PREFIX = dm
+
+include $(top_builddir)/make.tmpl
+
+devmapper-core: $(TARGETS)
+
+libdevmapper-core.$(LIB_SUFFIX).$(LIB_VERSION): $(OBJECTS) $(LDDEPS)
+	$(SHOW) "    [CC] $@"
+	$(Q) $(CC) $(SHARED_LDFLAGS) $(CFLAGS) $(CLDFLAGS) $(OBJECTS) $(LVMINTERNAL_LIBS) \
+		-L$(top_builddir)/libdm/base -ldevmapper-base $(LIBS) \
+		-Wl,-soname,libdevmapper-core.$(LIB_SUFFIX).$(LIB_VERSION) -o $@
+
+.PHONY: install_dynamic install_static install_include \
+	install_core install_core_static \
+	install_pkgconfig
+
+INSTALL_TYPE = install_dynamic
+
+ifeq ("@STATIC_LINK@", "yes")
+  INSTALL_TYPE += install_static
+endif
+
+ifeq ("@PKGCONFIG@", "yes")
+  INSTALL_TYPE += install_pkgconfig
+endif
+
+install: $(INSTALL_TYPE) install_include
+
+install_devmapper_core: install
+
+install_include: $(srcdir)/libdevmapper-core.h
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_DATA) -D $< $(includedir)/$(<F)
+
+install_dynamic: install_core
+
+install_static: install_core_static
+
+ifeq ("@SHARED_LINK@", "yes")
+install_core: install_lib_shared
+endif
+ifeq ("@STATIC_LINK@", "yes")
+install_core: install_core_static
+endif
+
+install_pkgconfig: libdevmapper-core.pc
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_DATA) -D $< $(pkgconfigdir)/devmapper-core.pc
+
+install_core_static: $(LIB_STATIC)
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/$(<F)
+
+CLEAN_TARGETS += libdevmapper-core.a
+DISTCLEAN_TARGETS += libdevmapper-core.pc
