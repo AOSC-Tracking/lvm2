@@ -20,32 +20,32 @@ abs_srcdir = @abs_srcdir@
 SUBDIRS=dm-tools
 
 SOURCES =\
-	datastruct/bitset.c \
-	datastruct/hash.c \
-	datastruct/list.c \
-	datastruct/radix-tree.c \
-	libdm-common.c \
-	libdm-config.c \
-	libdm-deptree.c \
-	libdm-file.c \
-	libdm-log.c \
-	libdm-report.c \
-	libdm-stats.c \
-	libdm-string.c \
-	libdm-targets.c \
-	libdm-timestamp.c \
-	mm/dbg_malloc.c \
-	mm/pool.c \
-	raid/raid_parser.c \
-	regex/matcher.c \
-	regex/parse_rx.c \
-	regex/ttree.c \
-	vdo/vdo_target.c \
-	vdo/vdo_reader.c \
-	vdo/status.c \
-	$(interface)/libdm-iface.c
+	base/datastruct/bitset.c \
+	base/datastruct/hash.c \
+	base/datastruct/list.c \
+	base/datastruct/radix-tree.c \
+	base/libdm-config.c \
+	base/libdm-file.c \
+	base/libdm-log.c \
+	base/libdm-report.c \
+	base/libdm-string.c \
+	base/libdm-timestamp.c \
+	base/mm/dbg_malloc.c \
+	base/mm/pool.c \
+	base/regex/matcher.c \
+	base/regex/parse_rx.c \
+	base/regex/ttree.c \
+	core/libdm-common.c \
+	core/libdm-deptree.c \
+	core/libdm-targets.c \
+	core/raid/raid_parser.c \
+	core/vdo/vdo_target.c \
+	core/vdo/vdo_reader.c \
+	core/vdo/status.c \
+	core/$(interface)/libdm-iface.c \
+	stats/libdm-stats.c
 
-INCLUDES = -I$(srcdir)/$(interface)
+INCLUDES = -I$(srcdir) -I$(srcdir)/$(interface) -I$(srcdir)/base -I$(srcdir)/core -I$(srcdir)/stats
 
 ifeq ("@STATIC_LINK@", "yes")
 LIB_STATIC = $(interface)/libdevmapper.a
