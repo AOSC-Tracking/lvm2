@@ -17,7 +17,7 @@
 #ifndef LIB_DEVICE_MAPPER_STATS_H
 #define LIB_DEVICE_MAPPER_STATS_H
 
-#include "../core/libdevmapper-core.h"
+#include "libdevmapper-core.h"
 
 #include <inttypes.h>
 #include <stdint.h>
