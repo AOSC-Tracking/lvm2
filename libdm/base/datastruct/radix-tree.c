@@ -12,6 +12,8 @@
 
 //----------------------------------------------------------------
 
+#include "base/libdevmapper-base.h"
+
 #include <stddef.h>  // offsetof
 
 

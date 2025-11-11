@@ -13,6 +13,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include "base/libdevmapper-base.h"
+
 /*
  * Abstract out the time methods used so they can be adjusted later -
  * the results of these routines should stay in-core.  

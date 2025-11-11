@@ -17,7 +17,7 @@
 #ifndef LIB_DEVICE_MAPPER_CORE_H
 #define LIB_DEVICE_MAPPER_CORE_H
 
-#include "libdevmapper-base.h"
+#include "../base/libdevmapper-base.h"
 
 #include <sys/types.h>
 

@@ -12,6 +12,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include "core/libdevmapper-core.h"
 #include "libdm/misc/dmlib.h"
 #include "libdm-common.h"
 

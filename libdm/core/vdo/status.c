@@ -12,12 +12,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-/* Note: this object is also used by VDO dmeventd plugin for parsing status */
-/* File could be included by VDO plugin and can use original libdm library */
-#ifndef LIB_DMEVENT_H
-#include "libdm/libdevmapper.h"
-#endif
-
+#include "core/libdevmapper-core.h"
 
 #include <ctype.h>
 #include <stdlib.h>

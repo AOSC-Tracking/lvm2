@@ -12,6 +12,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include "core/libdevmapper-core.h"
+
 /*
  * Support counting number of failed device bits in dm-raid superblock bit arrays or clear them out.
  */
