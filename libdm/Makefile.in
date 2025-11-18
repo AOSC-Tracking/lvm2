@@ -42,17 +42,17 @@ SOURCES =\
 	core/vdo/vdo_target.c \
 	core/vdo/vdo_reader.c \
 	core/vdo/status.c \
-	core/$(interface)/libdm-iface.c \
+	core/ioctl/libdm-iface.c \
 	stats/libdm-stats.c
 
-INCLUDES = -I$(srcdir) -I$(srcdir)/$(interface) -I$(srcdir)/base -I$(srcdir)/core -I$(srcdir)/stats
+INCLUDES = -I$(srcdir) -I$(srcdir)/base -I$(srcdir)/core -I$(srcdir)/stats
 
 ifeq ("@STATIC_LINK@", "yes")
-LIB_STATIC = $(interface)/libdevmapper.a
+LIB_STATIC = libdevmapper.a
 endif
 
 ifeq ("@SHARED_LINK@", "yes")
-LIB_SHARED = $(interface)/libdevmapper.$(LIB_SUFFIX)
+LIB_SHARED = libdevmapper.$(LIB_SUFFIX)
 LIB_VERSION = $(LIB_VERSION_DM)
 TARGETS = libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION) .symver_check
 endif
@@ -71,10 +71,6 @@ device-mapper: $(TARGETS)
 
 dm-tools.device-mapper: device-mapper
 
-libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION): $(LIB_SHARED)
-	$(SHOW) "    [LN] $<"
-	$(Q) $(LN_S) -f $< $@
-
 # Check versioned build when default versioned symbol is present @@
 # also the older symbol is built-in
 .symver_check: $(LIB_SHARED)
@@ -86,7 +82,6 @@ libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION): $(LIB_SHAR
 	else touch $@; fi
 
 .PHONY: install_dynamic install_static install_include \
-	install_ioctl install_ioctl_static \
 	install_pkgconfig
 
 INSTALL_TYPE = install_dynamic
@@ -107,24 +102,19 @@ install_include: $(srcdir)/libdevmapper.h
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(includedir)/$(<F)
 
-install_dynamic: install_@interface@
-
-install_static: install_@interface@_static
-
 ifeq ("@SHARED_LINK@", "yes")
-install_ioctl: install_lib_shared
+install_dynamic: install_lib_shared
 endif
+
 ifeq ("@STATIC_LINK@", "yes")
-install_ioctl: install_ioctl_static
+install_static: $(LIB_STATIC)
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/$(<F)
 endif
 
 install_pkgconfig: libdevmapper.pc
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(pkgconfigdir)/devmapper.pc
 
-install_ioctl_static: $(LIB_STATIC)
-	$(SHOW) "    [INSTALL] $<"
-	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/$(<F)
-
-CLEAN_TARGETS += ioctl/libdevmapper.a
+CLEAN_TARGETS += libdevmapper.a
 DISTCLEAN_TARGETS += libdevmapper.pc make.tmpl
