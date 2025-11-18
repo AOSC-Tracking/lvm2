@@ -593,7 +593,8 @@ cleandir:
 ifneq (,$(firstword $(CLEAN_DIRS)))
 	$(Q) $(RM) -r $(CLEAN_DIRS)
 endif
-	$(Q) $(RM) $(OBJECTS) $(TARGETS) $(CLEAN_TARGETS) core
+	$(Q) $(RM) $(OBJECTS) $(TARGETS) $(CLEAN_TARGETS)
+	$(Q) test ! -f core || $(RM) core
 
 clean: $(SUBDIRS.clean) cleandir
 
