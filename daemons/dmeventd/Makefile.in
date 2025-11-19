@@ -47,7 +47,7 @@ endif
 
 LIB_VERSION = $(LIB_VERSION_DM)
 LIB_SHARED = $(LIB_NAME).$(LIB_SUFFIX)
-LIBS = $(PTHREAD_LIBS) -L$(top_builddir)/libdm -ldevmapper
+LIBS = $(PTHREAD_LIBS) -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -ldevmapper-base -ldevmapper-core
 
 CLEAN_TARGETS = dmeventd.static $(LIB_NAME).a
 

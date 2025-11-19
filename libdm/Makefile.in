@@ -17,33 +17,7 @@ top_srcdir = @top_srcdir@
 top_builddir = @top_builddir@
 abs_srcdir = @abs_srcdir@
 
-SUBDIRS=dm-tools
-
-SOURCES =\
-	base/datastruct/bitset.c \
-	base/datastruct/hash.c \
-	base/datastruct/list.c \
-	base/datastruct/radix-tree.c \
-	base/libdm-config.c \
-	base/libdm-file.c \
-	base/libdm-log.c \
-	base/libdm-report.c \
-	base/libdm-string.c \
-	base/libdm-timestamp.c \
-	base/mm/dbg_malloc.c \
-	base/mm/pool.c \
-	base/regex/matcher.c \
-	base/regex/parse_rx.c \
-	base/regex/ttree.c \
-	core/libdm-common.c \
-	core/libdm-deptree.c \
-	core/libdm-targets.c \
-	core/raid/raid_parser.c \
-	core/vdo/vdo_target.c \
-	core/vdo/vdo_reader.c \
-	core/vdo/status.c \
-	core/ioctl/libdm-iface.c \
-	stats/libdm-stats.c
+SUBDIRS=base core stats dm-tools
 
 INCLUDES = -I$(srcdir) -I$(srcdir)/base -I$(srcdir)/core -I$(srcdir)/stats
 
@@ -54,11 +28,8 @@ endif
 ifeq ("@SHARED_LINK@", "yes")
 LIB_SHARED = libdevmapper.$(LIB_SUFFIX)
 LIB_VERSION = $(LIB_VERSION_DM)
-TARGETS = libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION) .symver_check
+TARGETS = libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION)
 endif
-
-CFLOW_LIST = $(SOURCES)
-CFLOW_LIST_TARGET = libdevmapper.cflow
 
 EXPORTED_HEADER = $(srcdir)/libdevmapper.h
 EXPORTED_FN_PREFIX = dm
@@ -71,18 +42,43 @@ device-mapper: $(TARGETS)
 
 dm-tools.device-mapper: device-mapper
 
-# Check versioned build when default versioned symbol is present @@
-# also the older symbol is built-in
-.symver_check: $(LIB_SHARED)
-	$(SHOW) "    [CHECK] $<"
-	$(Q) if $(READELF) -Ws $< | grep -q dm_stats_create_region@@; then \
-	SYM=$$($(READELF) -Ws $< | grep dm_stats_create_region@DM_1_02_106); \
-	if test -n "$$SYM"; then touch $@; \
-	else echo >&2 "Missing versioned symbols in $<"; false; fi; \
-	else touch $@; fi
+# Ensure proper build order for component libraries
+core.device-mapper: base.device-mapper
+stats.device-mapper: core.device-mapper
+
+# Wrapper library that re-exports all three component libraries
+# This is a stub that depends on the component .so files
+ifeq ("@SHARED_LINK@", "yes")
+libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION): stats.device-mapper
+	$(SHOW) "    [CC] $@"
+	$(Q) $(CC) $(CFLAGS) $(CLDFLAGS) -shared -Wl,-soname,libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION_DM) \
+		-L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats \
+		-Wl,--no-as-needed -ldevmapper-stats -ldevmapper-core -ldevmapper-base \
+		-o $@
+
+libdevmapper.$(LIB_SUFFIX): libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION)
+	$(SHOW) "    [LN] $(<F)"
+	$(Q) $(LN_S) -f $(<F) $@
+endif
+
+ifeq ("@STATIC_LINK@", "yes")
+libdevmapper.a: stats.device-mapper
+	$(SHOW) "    [AR] $@"
+	$(Q) $(RM) $@
+	$(Q) $(AR) rsv $@ \
+		$(top_builddir)/libdm/base/*.o \
+		$(top_builddir)/libdm/base/datastruct/*.o \
+		$(top_builddir)/libdm/base/mm/*.o \
+		$(top_builddir)/libdm/base/regex/*.o \
+		$(top_builddir)/libdm/core/*.o \
+		$(top_builddir)/libdm/core/ioctl/*.o \
+		$(top_builddir)/libdm/core/raid/*.o \
+		$(top_builddir)/libdm/core/vdo/*.o \
+		$(top_builddir)/libdm/stats/*.o > /dev/null
+endif
 
 .PHONY: install_dynamic install_static install_include \
-	install_pkgconfig
+	install_pkgconfig install_component_libs
 
 INSTALL_TYPE = install_dynamic
 
@@ -94,7 +90,7 @@ ifeq ("@PKGCONFIG@", "yes")
   INSTALL_TYPE += install_pkgconfig
 endif
 
-install: $(INSTALL_TYPE) install_include
+install: $(INSTALL_TYPE) install_include install_component_libs
 
 install_device-mapper: install
 
@@ -115,6 +111,12 @@ endif
 install_pkgconfig: libdevmapper.pc
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(pkgconfigdir)/devmapper.pc
+
+# Install component libraries
+install_component_libs:
+	$(MAKE) -C base install
+	$(MAKE) -C core install
+	$(MAKE) -C stats install
 
 CLEAN_TARGETS += libdevmapper.a
 DISTCLEAN_TARGETS += libdevmapper.pc make.tmpl

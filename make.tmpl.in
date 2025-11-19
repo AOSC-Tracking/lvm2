@@ -333,7 +333,7 @@ endif
 endif
 
 ifeq ("@BUILD_DMEVENTD@", "yes")
-  DMEVENT_LIBS = -L$(top_builddir)/daemons/dmeventd -ldevmapper-event -L$(top_builddir)/libdm -ldevmapper
+  DMEVENT_LIBS = -L$(top_builddir)/daemons/dmeventd -ldevmapper-event -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -ldevmapper-base -ldevmapper-core
 endif
 
 # Combination of DEBUG_POOL and DEBUG_ENFORCE_POOL_LOCKING is not supported.
@@ -401,7 +401,11 @@ endif
 INTERNAL_LIBS = \
 	$(top_builddir)/libdaemon/client/libdaemonclient.a
 
-LIBS += -L$(top_builddir)/libdm -ldevmapper -Wl,-rpath,$(top_builddir)/libdm
+DM_BASE_LIBS = $(M_LIBS) $(PTHREAD_LIBS)
+DM_CORE_LIBS = $(SELINUX_LIBS) $(UDEV_LIBS) -L$(top_builddir)/libdm/base -ldevmapper-base
+DM_STATS_LIBS = $(M_LIBS) -L$(top_builddir)/libdm/core -ldevmapper-core -L$(top_builddir)/libdm/base -ldevmapper-base
+
+LIBS += -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats -ldevmapper-base -ldevmapper-core -ldevmapper-stats -Wl,-rpath,$(top_builddir)/libdm/base -Wl,-rpath,$(top_builddir)/libdm/core -Wl,-rpath,$(top_builddir)/libdm/stats
 LVMINTERNAL_LIBS = $(top_builddir)/lib/liblvm-internal.a $(INTERNAL_LIBS)
 
 all: $(SUBDIRS) $(TARGETS)

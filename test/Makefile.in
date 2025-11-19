@@ -269,7 +269,7 @@ lib/runner: lib/runner.o .lib-dir-stamp
 
 lib/securetest: lib/dmsecuretest.o .lib-dir-stamp
 	$(SHOW) "    [LD] $@"
-	$(Q) $(CC) $(CFLAGS) $(LDFLAGS) $(EXTRA_EXEC_LDFLAGS) $(ELDFLAGS) -o $@ $< -L$(top_builddir)/libdm -ldevmapper $(LIBS)
+	$(Q) $(CC) $(CFLAGS) $(LDFLAGS) $(EXTRA_EXEC_LDFLAGS) $(ELDFLAGS) -o $@ $< -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats -ldevmapper-base -ldevmapper-core -ldevmapper-stats $(LIBS)
 
 lib/not: lib/not.o
 lib/runner.o: $(wildcard $(srcdir)/lib/*.h)

@@ -54,12 +54,13 @@ EXPORTED_FN_PREFIX = dm
 
 include $(top_builddir)/make.tmpl
 
+LIBS = $(DM_BASE_LIBS)
+
 devmapper-base: $(TARGETS)
 
-libdevmapper-base.$(LIB_SUFFIX).$(LIB_VERSION): $(OBJECTS) $(LDDEPS)
-	$(SHOW) "    [CC] $@"
-	$(Q) $(CC) $(SHARED_LDFLAGS) $(CFLAGS) $(CLDFLAGS) $(OBJECTS) $(LVMINTERNAL_LIBS) $(LIBS) \
-		-Wl,-soname,libdevmapper-base.$(LIB_SUFFIX).$(LIB_VERSION) -o $@
+device-mapper: $(TARGETS)
+
+# Use generic library building rules from make.tmpl
 
 .PHONY: install_dynamic install_static install_include \
 	install_base install_base_static \

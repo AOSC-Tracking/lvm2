@@ -57,7 +57,7 @@ include $(top_builddir)/make.tmpl
 
 CFLAGS_dmsetup.o += $(UDEV_CFLAGS) $(EXTRA_EXEC_CFLAGS)
 CFLAGS_dmfilemapd.o += $(EXTRA_EXEC_CFLAGS)
-LIBDM_LIBS = -L$(top_builddir)/libdm -ldevmapper
+LIBDM_LIBS = -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats -ldevmapper-base -ldevmapper-core -ldevmapper-stats
 LIBDM_SHARED = $(top_builddir)/libdm/libdevmapper.so
 LIBDM_STATIC = $(top_builddir)/libdm/libdevmapper.a
 
