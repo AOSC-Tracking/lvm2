@@ -17,7 +17,9 @@
 #ifndef LIB_DEVICE_MAPPER_STATS_H
 #define LIB_DEVICE_MAPPER_STATS_H
 
+#ifndef DM_EXPORT_SYMBOL_COLLECTION
 #include "libdevmapper-core.h"
+#endif
 
 #include <inttypes.h>
 #include <stdint.h>
