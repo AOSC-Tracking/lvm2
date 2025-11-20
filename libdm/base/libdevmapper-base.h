@@ -216,6 +216,8 @@ char *dm_pool_strndup(struct dm_pool *p, const char *str, size_t n)
 void *dm_pool_zalloc(struct dm_pool *p, size_t s)
 	__attribute__((__warn_unused_result__));
 
+void dm_pools_check_leaks(void);
+
 /*****************************************************************************
  * Bitset functions
  *****************************************************************************/

@@ -2394,8 +2394,6 @@ void dm_lib_release(void)
 	update_devs();
 }
 
-void dm_pools_check_leaks(void);
-
 void dm_lib_exit(void)
 {
 	int suspended_counter;
