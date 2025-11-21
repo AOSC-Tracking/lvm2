@@ -34,7 +34,32 @@ endif
 EXPORTED_HEADER = $(srcdir)/libdevmapper.h
 EXPORTED_FN_PREFIX = dm
 
+# The wrapper library provides version nodes that match the split libraries.
+# The actual versioned symbols are provided by the split libraries themselves.
+SPLIT_LIBS = base core stats
+
+# Custom build rules for shared library and export symbols are defined below
+CUSTOM_LIB_SHARED_RULES = yes
+CUSTOM_EXPORT_SYM = yes
+
 include $(top_builddir)/make.tmpl
+
+# Collect versioned symbol files from split libraries to extract version node names
+EXPORTED_SYMBOLS := $(foreach lib,$(SPLIT_LIBS),$(wildcard $(srcdir)/$(lib)/.exported_symbols.Base $(srcdir)/$(lib)/.exported_symbols.$(EXPORTED_UC)_[0-9_]*[0-9]))
+
+# Override .export.sym to generate version nodes (without symbol names)
+# The version nodes declare that libdevmapper provides these versions,
+# while the actual symbols are resolved from the split libraries at runtime.
+.export.sym: $(EXPORTED_SYMBOLS)
+	$(Q) set -e; \
+	ALL_VERSIONS=$$(for i in $(EXPORTED_SYMBOLS); do basename $$i; done | $(SED) 's/^\.exported_symbols\.//' | $(SORT) -u | $(SORT) -t_ -k3,3n); \
+	LAST=; \
+	for ver in $$ALL_VERSIONS; do \
+		echo "$${ver} {"; \
+		if test -z "$$LAST"; then echo "	local: *;"; fi; \
+		echo "}$$LAST;"; \
+		LAST=" $$ver"; \
+	done > $@
 
 PROGS_CFLAGS = $(UDEV_CFLAGS)
 

@@ -536,6 +536,7 @@ DEFS+=-D_FILE_OFFSET_BITS=64
 
 ifneq (,$(LIB_SHARED))
 
+ifndef CUSTOM_LIB_SHARED_RULES
 TARGETS += $(LIB_SHARED).$(LIB_VERSION)
 $(LIB_SHARED).$(LIB_VERSION): $(OBJECTS) $(LDDEPS)
 	$(SHOW) "    [CC] $@"
@@ -551,6 +552,7 @@ endif
 $(LIB_SHARED): $(LIB_SHARED).$(LIB_VERSION)
 	$(SHOW) "    [LN] $@"
 	$(Q) $(LN_S) -f $(<F) $@
+endif
 
 CLEAN_TARGETS += $(LDDEPS) .exported_symbols_generated
 
@@ -619,6 +621,8 @@ endif
 	) > $@
 
 EXPORTED_UC := $(shell echo $(EXPORTED_FN_PREFIX) | tr '[a-z]' '[A-Z]')
+
+ifndef CUSTOM_EXPORT_SYM
 EXPORTED_SYMBOLS := $(wildcard $(srcdir)/.exported_symbols.Base $(srcdir)/.exported_symbols.$(EXPORTED_UC)_[0-9_]*[0-9])
 
 .export.sym: .exported_symbols_generated $(EXPORTED_SYMBOLS)
@@ -640,6 +644,7 @@ else
 		echo "}$$LAST;";\
 		LAST=" $${i##*.}";\
 	done > $@
+endif
 endif
 
 ifeq ("$(USE_TRACKING)","yes")
