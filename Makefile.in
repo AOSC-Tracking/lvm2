@@ -44,6 +44,7 @@ DISTCLEAN_TARGETS += config.cache config.log config.status make.tmpl
 include make.tmpl
 
 include $(top_srcdir)/test/unit/Makefile
+include $(top_srcdir)/test/link/Makefile
 
 lib: include libdaemon
 daemons: lib libdaemon tools
