@@ -167,6 +167,10 @@ test/lib/thin-performance.profile
 test/lib/utils
 test/lib/version-expected
 test/lib/vgimportdevices
+test/link/link_base_test
+test/link/link_core_test
+test/link/link_stats_test
+test/link/link_wrapper_test
 
 test/unit/dmraid_t.c
 test/unit/unit-test
