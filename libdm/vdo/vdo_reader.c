@@ -23,9 +23,8 @@
 //#define _GNU_SOURCE 1
 //#define _LARGEFILE64_SOURCE 1
 
-#include "device_mapper/misc/dmlib.h"
+#include "libdm/misc/dmlib.h"
 
-#include "target.h"
 
 #include "lib/mm/xlate.h"
 

@@ -53,7 +53,7 @@ CLEAN_TARGETS = $(LDDEPS) .exported_symbols_generated \
 	dmfilemapd dmfilemapd.static \
 	dmsetup dmsetup.static
 
-include $(top_builddir)/libdm/make.tmpl
+include $(top_builddir)/make.tmpl
 
 CFLAGS_dmsetup.o += $(UDEV_CFLAGS) $(EXTRA_EXEC_CFLAGS)
 CFLAGS_dmfilemapd.o += $(EXTRA_EXEC_CFLAGS)

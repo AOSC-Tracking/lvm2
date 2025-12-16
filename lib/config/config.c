@@ -513,7 +513,7 @@ int config_file_read_fd(struct dm_config_tree *cft, struct device *dev, dev_io_r
 
 	/* Ensure there is extra '\0' after end of buffer since we pass
 	 * buffer to functions like strtoll() */
-	if (!(buf = zalloc(size + size2 + 1))) {
+	if (!(buf = dm_zalloc(size + size2 + 1))) {
 		log_error("Failed to allocate circular buffer.");
 		return 0;
 	}
@@ -624,7 +624,7 @@ int config_file_read_from_file(struct dm_config_tree *cft)
 	/* fixme: get rid of fake dev and just
 	   add separate code paths for files */
 
-	if (!(alias = zalloc(sizeof(*alias))))
+	if (!(alias = dm_zalloc(sizeof(*alias))))
 		return_0;
 	if (!(alias->str = strdup(filename))) {
 		free(alias);

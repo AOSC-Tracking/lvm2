@@ -11,8 +11,6 @@
 // Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
 #include "units.h"
-#include "base/data-struct/radix-tree.h"
-#include "base/memory/container_of.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +19,7 @@
 
 static void *rt_init(void)
 {
-	struct radix_tree *rt = radix_tree_create(NULL, NULL);
+	struct dm_radix_tree *rt = dm_radix_tree_create(NULL, NULL);
 	T_ASSERT(rt);
 	return rt;
 }
@@ -29,7 +27,7 @@ static void *rt_init(void)
 static void rt_exit(void *fixture)
 {
 	if (fixture)
-		radix_tree_destroy(fixture);
+		dm_radix_tree_destroy(fixture);
 }
 
 static void test_create_destroy(void *fixture)
@@ -39,35 +37,35 @@ static void test_create_destroy(void *fixture)
 
 static void test_insert_one(void *fixture)
 {
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	unsigned char k = 'a';
 	v.n = 65;
-	T_ASSERT(radix_tree_insert(rt, &k, 1, v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, &k, 1, v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	v.n = 0;
-	T_ASSERT(radix_tree_lookup(rt, &k, 1, &v));
+	T_ASSERT(dm_radix_tree_lookup(rt, &k, 1, &v));
 	T_ASSERT_EQUAL(v.n, 65);
 }
 
 static void test_single_byte_keys(void *fixture)
 {
 	unsigned i, count = 256;
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k;
 
 	for (i = 0; i < count; i++) {
 		k = i;
 		v.n = 100 + i;
-		T_ASSERT(radix_tree_insert(rt, &k, 1, v));
+		T_ASSERT(dm_radix_tree_insert(rt, &k, 1, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	for (i = 0; i < count; i++) {
 		k = i;
-		T_ASSERT(radix_tree_lookup(rt, &k, 1, &v));
+		T_ASSERT(dm_radix_tree_lookup(rt, &k, 1, &v));
 		T_ASSERT_EQUAL(v.n, 100 + i);
 	}
 }
@@ -75,29 +73,29 @@ static void test_single_byte_keys(void *fixture)
 static void test_overwrite_single_byte_keys(void *fixture)
 {
 	unsigned i, count = 256;
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k;
 
 	for (i = 0; i < count; i++) {
 		k = i;
 		v.n = 100 + i;
-		T_ASSERT(radix_tree_insert(rt, &k, 1, v));
+		T_ASSERT(dm_radix_tree_insert(rt, &k, 1, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	for (i = 0; i < count; i++) {
 		k = i;
 		v.n = 1000 + i;
-		T_ASSERT(radix_tree_insert(rt, &k, 1, v));
+		T_ASSERT(dm_radix_tree_insert(rt, &k, 1, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	for (i = 0; i < count; i++) {
 		k = i;
-		T_ASSERT(radix_tree_lookup(rt, &k, 1, &v));
+		T_ASSERT(dm_radix_tree_lookup(rt, &k, 1, &v));
 		T_ASSERT_EQUAL(v.n, 1000 + i);
 	}
 }
@@ -105,64 +103,64 @@ static void test_overwrite_single_byte_keys(void *fixture)
 static void test_16_bit_keys(void *fixture)
 {
 	unsigned i, count = 1 << 16;
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k[2];
 
 	for (i = 0; i < count; i++) {
 		k[0] = i / 256;
 		k[1] = i % 256;
 		v.n = 100 + i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	for (i = 0; i < count; i++) {
 		k[0] = i / 256;
 		k[1] = i % 256;
-		T_ASSERT(radix_tree_lookup(rt, k, sizeof(k), &v));
+		T_ASSERT(dm_radix_tree_lookup(rt, k, sizeof(k), &v));
 		T_ASSERT_EQUAL(v.n, 100 + i);
 	}
 }
 
 static void test_prefix_keys(void *fixture)
 {
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k[2];
 
 	k[0] = 100;
 	k[1] = 200;
 	v.n = 1024;
-	T_ASSERT(radix_tree_insert(rt, k, 1, v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, k, 1, v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	v.n = 2345;
-	T_ASSERT(radix_tree_insert(rt, k, 2, v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
-	T_ASSERT(radix_tree_lookup(rt, k, 1, &v));
+	T_ASSERT(dm_radix_tree_insert(rt, k, 2, v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_lookup(rt, k, 1, &v));
 	T_ASSERT_EQUAL(v.n, 1024);
-	T_ASSERT(radix_tree_lookup(rt, k, 2, &v));
+	T_ASSERT(dm_radix_tree_lookup(rt, k, 2, &v));
 	T_ASSERT_EQUAL(v.n, 2345);
 }
 
 static void test_prefix_keys_reversed(void *fixture)
 {
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k[2];
 
 	k[0] = 100;
 	k[1] = 200;
 	v.n = 1024;
-	T_ASSERT(radix_tree_insert(rt, k, 2, v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, k, 2, v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	v.n = 2345;
-	T_ASSERT(radix_tree_insert(rt, k, 1, v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
-	T_ASSERT(radix_tree_lookup(rt, k, 2, &v));
+	T_ASSERT(dm_radix_tree_insert(rt, k, 1, v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_lookup(rt, k, 2, &v));
 	T_ASSERT_EQUAL(v.n, 1024);
-	T_ASSERT(radix_tree_lookup(rt, k, 1, &v));
+	T_ASSERT(dm_radix_tree_lookup(rt, k, 1, &v));
 	T_ASSERT_EQUAL(v.n, 2345);
 }
 
@@ -176,57 +174,57 @@ static void _gen_key(uint8_t *b, uint8_t *e)
 static void test_sparse_keys(void *fixture)
 {
 	unsigned n;
-	struct radix_tree *rt = fixture;
-	union radix_value v;
+	struct dm_radix_tree *rt = fixture;
+	union dm_radix_value v;
 	uint8_t k[32];
 
 	for (n = 0; n < 100000; n++) {
 		_gen_key(k, k + sizeof(k));
 		v.n = 1234;
-		T_ASSERT(radix_tree_insert(rt, k, 32, v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, 32, v));
 		// FIXME: remove
-		//T_ASSERT(radix_tree_is_well_formed(rt));
+		//T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 static void test_remove_one(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	uint8_t k[4];
-	union radix_value v;
+	union dm_radix_value v;
 
 	_gen_key(k, k + sizeof(k));
 	v.n = 1234;
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
-	T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
-	T_ASSERT(radix_tree_is_well_formed(rt));
-	T_ASSERT(!radix_tree_lookup(rt, k, sizeof(k), &v));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
+	T_ASSERT(!dm_radix_tree_lookup(rt, k, sizeof(k), &v));
 }
 
 static void test_remove_one_byte_keys(void *fixture)
 {
-        struct radix_tree *rt = fixture;
+        struct dm_radix_tree *rt = fixture;
         unsigned i, j;
 	uint8_t k[1];
-	union radix_value v;
+	union dm_radix_value v;
 
 	for (i = 0; i < 256; i++) {
         	k[0] = i;
         	v.n = i + 1000;
-		T_ASSERT(radix_tree_insert(rt, k, 1, v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, 1, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	for (i = 0; i < 256; i++) {
         	k[0] = i;
-		T_ASSERT(radix_tree_remove(rt, k, 1));
-		T_ASSERT(radix_tree_is_well_formed(rt));
+		T_ASSERT(dm_radix_tree_remove(rt, k, 1));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 		for (j = i + 1; j < 256; j++) {
         		k[0] = j;
-			T_ASSERT(radix_tree_lookup(rt, k, 1, &v));
+			T_ASSERT(dm_radix_tree_lookup(rt, k, 1, &v));
 			if (v.n != j + 1000)
 				test_fail("v.n (%u) != j + 1000 (%u)\n",
                                           (unsigned) v.n,
@@ -236,32 +234,32 @@ static void test_remove_one_byte_keys(void *fixture)
 
 	for (i = 0; i < 256; i++) {
         	k[0] = i;
-		T_ASSERT(!radix_tree_lookup(rt, k, 1, &v));
+		T_ASSERT(!dm_radix_tree_lookup(rt, k, 1, &v));
 	}
 }
 
 static void test_remove_one_byte_keys_reversed(void *fixture)
 {
-        struct radix_tree *rt = fixture;
+        struct dm_radix_tree *rt = fixture;
         unsigned i, j;
 	uint8_t k[1];
-	union radix_value v;
+	union dm_radix_value v;
 
 	for (i = 0; i < 256; i++) {
         	k[0] = i;
         	v.n = i + 1000;
-		T_ASSERT(radix_tree_insert(rt, k, 1, v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, 1, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	for (i = 256; i; i--) {
         	k[0] = i - 1;
-		T_ASSERT(radix_tree_remove(rt, k, 1));
-		T_ASSERT(radix_tree_is_well_formed(rt));
+		T_ASSERT(dm_radix_tree_remove(rt, k, 1));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 		for (j = 0; j < i - 1; j++) {
         		k[0] = j;
-			T_ASSERT(radix_tree_lookup(rt, k, 1, &v));
+			T_ASSERT(dm_radix_tree_lookup(rt, k, 1, &v));
 			if (v.n != j + 1000)
 				test_fail("v.n (%u) != j + 1000 (%u)\n",
                                           (unsigned) v.n,
@@ -271,71 +269,71 @@ static void test_remove_one_byte_keys_reversed(void *fixture)
 
 	for (i = 0; i < 256; i++) {
         	k[0] = i;
-		T_ASSERT(!radix_tree_lookup(rt, k, 1, &v));
+		T_ASSERT(!dm_radix_tree_lookup(rt, k, 1, &v));
 	}
 }
 static void test_remove_prefix_keys(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i, j;
 	uint8_t k[32];
-	union radix_value v;
+	union dm_radix_value v;
 
 	_gen_key(k, k + sizeof(k));
 
 	for (i = 0; i < 32; i++) {
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, i, v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, i, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	for (i = 0; i < 32; i++) {
-        	T_ASSERT(radix_tree_remove(rt, k, i));
-		T_ASSERT(radix_tree_is_well_formed(rt));
+        	T_ASSERT(dm_radix_tree_remove(rt, k, i));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
         	for (j = i + 1; j < 32; j++) {
-                	T_ASSERT(radix_tree_lookup(rt, k, j, &v));
+                	T_ASSERT(dm_radix_tree_lookup(rt, k, j, &v));
                 	T_ASSERT_EQUAL(v.n, j);
         	}
 	}
 
         for (i = 0; i < 32; i++)
-                T_ASSERT(!radix_tree_lookup(rt, k, i, &v));
+                T_ASSERT(!dm_radix_tree_lookup(rt, k, i, &v));
 }
 
 static void test_remove_prefix_keys_reversed(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i, j;
 	uint8_t k[32];
-	union radix_value v;
+	union dm_radix_value v;
 
 	_gen_key(k, k + sizeof(k));
 
 	for (i = 0; i < 32; i++) {
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, i, v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, i, v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	for (i = 0; i < 32; i++) {
-        	T_ASSERT(radix_tree_remove(rt, k, (31 - i)));
-		T_ASSERT(radix_tree_is_well_formed(rt));
+        	T_ASSERT(dm_radix_tree_remove(rt, k, (31 - i)));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
         	for (j = 0; j < 31 - i; j++) {
-                	T_ASSERT(radix_tree_lookup(rt, k, j, &v));
+                	T_ASSERT(dm_radix_tree_lookup(rt, k, j, &v));
                 	T_ASSERT_EQUAL(v.n, j);
         	}
 	}
 
         for (i = 0; i < 32; i++)
-                T_ASSERT(!radix_tree_lookup(rt, k, i, &v));
+                T_ASSERT(!dm_radix_tree_lookup(rt, k, i, &v));
 }
 
 static void test_remove_prefix(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i, count = 0;
 	uint8_t k[4];
-	union radix_value v;
+	union dm_radix_value v;
 
 	// populate some random 32bit keys
 	for (i = 0; i < 100000; i++) {
@@ -343,92 +341,92 @@ static void test_remove_prefix(void *fixture)
         	if (k[0] == 21)
                 	count++;
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	// remove keys in a sub range
 	k[0] = 21;
-	T_ASSERT_EQUAL(radix_tree_remove_prefix(rt, k, 1), count);
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT_EQUAL(dm_radix_tree_remove_prefix(rt, k, 1), count);
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 static void test_remove_prefix_single(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	uint8_t k[4];
-	union radix_value v;
+	union dm_radix_value v;
 
 	_gen_key(k, k + sizeof(k));
 	v.n = 1234;
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
-	T_ASSERT_EQUAL(radix_tree_remove_prefix(rt, k, 2), 1);
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
+	T_ASSERT_EQUAL(dm_radix_tree_remove_prefix(rt, k, 2), 1);
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 static void test_size(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i, dup_count = 0;
 	uint8_t k[2];
-	union radix_value v;
+	union dm_radix_value v;
 
 	// populate some random 16bit keys
 	for (i = 0; i < 10000; i++) {
         	_gen_key(k, k + sizeof(k));
-        	if (radix_tree_lookup(rt, k, sizeof(k), &v))
+        	if (dm_radix_tree_lookup(rt, k, sizeof(k), &v))
                 	dup_count++;
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT_EQUAL(radix_tree_size(rt), 10000 - dup_count);
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT_EQUAL(dm_radix_tree_size(rt), 10000 - dup_count);
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 struct visitor {
-	struct radix_tree_iterator it;
+	struct dm_radix_tree_iterator it;
 	unsigned count;
 };
 
-static bool _visit(struct radix_tree_iterator *it,
-                   const void *key, size_t keylen, union radix_value v)
+static bool _visit(struct dm_radix_tree_iterator *it,
+                   const void *key, size_t keylen, union dm_radix_value v)
 {
-	struct visitor *vt = container_of(it, struct visitor, it);
+	struct visitor *vt = dm_container_of(it, struct visitor, it);
 	vt->count++;
 	return true;
 }
 
 static void test_iterate_all(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i;
 	uint8_t k[4];
-	union radix_value v;
+	union dm_radix_value v;
 	struct visitor vt;
 
 	// populate some random 32bit keys
 	for (i = 0; i < 100000; i++) {
         	_gen_key(k, k + sizeof(k));
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	vt.count = 0;
 	vt.it.visit = _visit;
-	radix_tree_iterate(rt, NULL, 0, &vt.it);
-	T_ASSERT_EQUAL(vt.count, radix_tree_size(rt));
+	dm_radix_tree_iterate(rt, NULL, 0, &vt.it);
+	T_ASSERT_EQUAL(vt.count, dm_radix_tree_size(rt));
 }
 
 static void test_iterate_subset(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i, subset_count = 0;
 	uint8_t k[3];
-	union radix_value v;
+	union dm_radix_value v;
 	struct visitor vt;
 
 	// populate some random 32bit keys
@@ -437,57 +435,57 @@ static void test_iterate_subset(void *fixture)
         	if (k[0] == 21 && k[1] == 12)
                 	subset_count++;
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	vt.count = 0;
 	vt.it.visit = _visit;
 	k[0] = 21;
 	k[1] = 12;
-	radix_tree_iterate(rt, k, 2, &vt.it);
+	dm_radix_tree_iterate(rt, k, 2, &vt.it);
 	T_ASSERT_EQUAL(vt.count, subset_count);
 }
 
 static void test_iterate_single(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	uint8_t k[6];
-	union radix_value v;
+	union dm_radix_value v;
 	struct visitor vt;
 
 	_gen_key(k, k + sizeof(k));
 	v.n = 1234;
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	vt.count = 0;
 	vt.it.visit = _visit;
-	radix_tree_iterate(rt, k, 3, &vt.it);
+	dm_radix_tree_iterate(rt, k, 3, &vt.it);
 	T_ASSERT_EQUAL(vt.count, 1);
 }
 
 static void test_iterate_vary_middle(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	unsigned i;
 	uint8_t k[6];
-	union radix_value v;
+	union dm_radix_value v;
 	struct visitor vt;
 
 	_gen_key(k, k + sizeof(k));
 	for (i = 0; i < 16; i++) {
         	k[3] = i;
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	vt.it.visit = _visit;
 	for (i = 0; i < 16; i++) {
         	vt.count = 0;
         	k[3] = i;
-        	radix_tree_iterate(rt, k, 4, &vt.it);
+        	dm_radix_tree_iterate(rt, k, 4, &vt.it);
         	T_ASSERT_EQUAL(vt.count, 1);
 	}
 }
@@ -501,7 +499,7 @@ struct counter {
 	uint8_t present[DTR_COUNT];
 };
 
-static void _counting_dtr(void *context, union radix_value v)
+static void _counting_dtr(void *context, union dm_radix_value v)
 {
 	struct counter *c = context;
 	c->c++;
@@ -512,7 +510,7 @@ static void _counting_dtr(void *context, union radix_value v)
 static void test_remove_calls_dtr(void *fixture)
 {
 	struct counter c;
-	struct radix_tree *rt = radix_tree_create(_counting_dtr, &c);
+	struct dm_radix_tree *rt = dm_radix_tree_create(_counting_dtr, &c);
 	T_ASSERT(rt);
 
 	// Bug hunting, so I need the keys to be deterministic
@@ -524,7 +522,7 @@ static void test_remove_calls_dtr(void *fixture)
 	{
 		unsigned i;
 		uint8_t keys[DTR_COUNT * 3];
-		union radix_value v;
+		union dm_radix_value v;
 
 		// generate and insert a lot of keys
 		for (i = 0; i < DTR_COUNT; i++) {
@@ -533,26 +531,26 @@ static void test_remove_calls_dtr(void *fixture)
 				uint8_t *k = keys + (i * 3);
 				v.n = i;
 				_gen_key(k, k + 3);
-				if (!radix_tree_lookup(rt, k, 3, &v)) {
-					T_ASSERT(radix_tree_insert(rt, k, 3, v));
+				if (!dm_radix_tree_lookup(rt, k, 3, &v)) {
+					T_ASSERT(dm_radix_tree_insert(rt, k, 3, v));
 					found = true;
 				}
 
 			} while (!found);
 		}
 
-		T_ASSERT(radix_tree_is_well_formed(rt));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 		// double check
 		for (i = 0; i < DTR_COUNT; i++) {
 			uint8_t *k = keys + (i * 3);
-			T_ASSERT(radix_tree_lookup(rt, k, 3, &v));
+			T_ASSERT(dm_radix_tree_lookup(rt, k, 3, &v));
 		}
 
 		for (i = 0; i < DTR_COUNT; i++) {
 			uint8_t *k = keys + (i * 3);
 			// FIXME: check the values get passed to the dtr
-			T_ASSERT(radix_tree_remove(rt, k, 3));
+			T_ASSERT(dm_radix_tree_remove(rt, k, 3));
 		}
 
 		T_ASSERT(c.c == DTR_COUNT);
@@ -560,14 +558,14 @@ static void test_remove_calls_dtr(void *fixture)
 			T_ASSERT(!c.present[i]);
 	}
 
-	radix_tree_destroy(rt);
+	dm_radix_tree_destroy(rt);
 }
 
 static void test_destroy_calls_dtr(void *fixture)
 {
 	unsigned i;
 	struct counter c;
-	struct radix_tree *rt = radix_tree_create(_counting_dtr, &c);
+	struct dm_radix_tree *rt = dm_radix_tree_create(_counting_dtr, &c);
 	T_ASSERT(rt);
 
 	// Bug hunting, so I need the keys to be deterministic
@@ -578,7 +576,7 @@ static void test_destroy_calls_dtr(void *fixture)
 
 	{
 		uint8_t keys[DTR_COUNT * 3];
-		union radix_value v;
+		union dm_radix_value v;
 
 		// generate and insert a lot of keys
 		for (i = 0; i < DTR_COUNT; i++) {
@@ -587,18 +585,18 @@ static void test_destroy_calls_dtr(void *fixture)
 				uint8_t *k = keys + (i * 3);
 				v.n = i;
 				_gen_key(k, k + 3);
-				if (!radix_tree_lookup(rt, k, 3, &v)) {
-					T_ASSERT(radix_tree_insert(rt, k, 3, v));
+				if (!dm_radix_tree_lookup(rt, k, 3, &v)) {
+					T_ASSERT(dm_radix_tree_insert(rt, k, 3, v));
 					found = true;
 				}
 
 			} while (!found);
 		}
 
-		T_ASSERT(radix_tree_is_well_formed(rt));
+		T_ASSERT(dm_radix_tree_is_well_formed(rt));
 	}
 
-	radix_tree_destroy(rt);
+	dm_radix_tree_destroy(rt);
 	T_ASSERT(c.c == DTR_COUNT);
 	for (i = 0; i < DTR_COUNT; i++)
 		T_ASSERT(!c.present[i]);
@@ -608,11 +606,11 @@ static void test_destroy_calls_dtr(void *fixture)
 
 static void test_bcache_scenario(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 
     	unsigned i;
     	uint8_t k[6];
-	union radix_value v;
+	union dm_radix_value v;
 
     	memset(k, 0, sizeof(k));
 
@@ -621,38 +619,38 @@ static void test_bcache_scenario(void *fixture)
 	    	// trigger the bug.
 	    	k[4] = i;
 	    	v.n = i;
-	    	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+	    	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
     	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	k[4] = 0;
-    	T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+    	T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
     	k[4] = i;
     	v.n = i;
-    	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+    	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 //----------------------------------------------------------------
 
-static void _bcs2_step1(struct radix_tree *rt)
+static void _bcs2_step1(struct dm_radix_tree *rt)
 {
 	unsigned i;
 	uint8_t k[12];
-	union radix_value v;
+	union dm_radix_value v;
 
 	memset(k, 0, sizeof(k));
 	for (i = 0x6; i < 0x69; i++) {
 		k[0] = i;
 		v.n = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
-static void _bcs2_step2(struct radix_tree *rt)
+static void _bcs2_step2(struct dm_radix_tree *rt)
 {
 	unsigned i;
 	uint8_t k[12];
@@ -660,17 +658,17 @@ static void _bcs2_step2(struct radix_tree *rt)
 	memset(k, 0, sizeof(k));
 	for (i = 0x6; i < 0x69; i++) {
 		k[0] = i;
-		radix_tree_remove_prefix(rt, k, 4);
+		dm_radix_tree_remove_prefix(rt, k, 4);
 	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 static void test_bcache_scenario2(void *fixture)
 {
 	unsigned i;
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	uint8_t k[12];
-	union radix_value v;
+	union dm_radix_value v;
 
 	_bcs2_step1(rt);
 	_bcs2_step2(rt);
@@ -679,10 +677,10 @@ static void test_bcache_scenario2(void *fixture)
         for (i = 0; i < 50; i++) {
 	        k[0] = 0x6;
 	        v.n = 0x6;
-	        T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	        radix_tree_remove_prefix(rt, k, 4);
+	        T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	        dm_radix_tree_remove_prefix(rt, k, 4);
         }
-        T_ASSERT(radix_tree_is_well_formed(rt));
+        T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	_bcs2_step1(rt);
 	_bcs2_step2(rt);
@@ -694,60 +692,60 @@ static void test_bcache_scenario2(void *fixture)
 		k[0] = i;
 		k[4] = 0xf;
 		k[5] = 0x1;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 		k[4] = 0;
 		k[5] = 0;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	memset(k, 0, sizeof(k));
 	for (i = 0x38; i < 0x69; i++) {
 		k[0] = i - 0x32;
 		k[4] = 0xf;
 		k[5] = 1;
-		T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
+		T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
 
 		k[0] = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 
 		k[0] = i - 0x32;
 		k[4] = 0;
 		k[5] = 0;
-		T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
+		T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
 
 		k[0] = i;
-		T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
+		T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
 	}
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	memset(k, 0, sizeof(k));
 	k[0] = 0x6;
-	radix_tree_remove_prefix(rt, k, 4);
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	dm_radix_tree_remove_prefix(rt, k, 4);
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	k[0] = 0x38;
 	k[4] = 0xf;
 	k[5] = 0x1;
-	T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	memset(k, 0, sizeof(k));
 	k[0] = 0x6;
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	k[0] = 0x7;
-	radix_tree_remove_prefix(rt, k, 4);
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	dm_radix_tree_remove_prefix(rt, k, 4);
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	k[0] = 0x38;
-	T_ASSERT(radix_tree_remove(rt, k, sizeof(k)));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_remove(rt, k, sizeof(k)));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
 	k[0] = 7;
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
 //----------------------------------------------------------------
@@ -762,48 +760,48 @@ union key {
         uint8_t bytes[12];
 };
 
-static void __lookup_matches(struct radix_tree *rt, int fd, uint64_t b, uint64_t expected)
+static void __lookup_matches(struct dm_radix_tree *rt, int fd, uint64_t b, uint64_t expected)
 {
 	union key k;
-	union radix_value v;
+	union dm_radix_value v;
 
 	k.parts.fd = fd;
 	k.parts.b = b;
-	T_ASSERT(radix_tree_lookup(rt, k.bytes, sizeof(k.bytes), &v));
+	T_ASSERT(dm_radix_tree_lookup(rt, k.bytes, sizeof(k.bytes), &v));
 	T_ASSERT(v.n == expected);
 }
 
-static void __lookup_fails(struct radix_tree *rt, int fd, uint64_t b)
+static void __lookup_fails(struct dm_radix_tree *rt, int fd, uint64_t b)
 {
 	union key k;
-	union radix_value v;
+	union dm_radix_value v;
 
 	k.parts.fd = fd;
 	k.parts.b = b;
-	T_ASSERT(!radix_tree_lookup(rt, k.bytes, sizeof(k.bytes), &v));
+	T_ASSERT(!dm_radix_tree_lookup(rt, k.bytes, sizeof(k.bytes), &v));
 }
 
-static void __insert(struct radix_tree *rt, int fd, uint64_t b, uint64_t n)
+static void __insert(struct dm_radix_tree *rt, int fd, uint64_t b, uint64_t n)
 {
 	union key k;
-	union radix_value v;
+	union dm_radix_value v;
 
 	k.parts.fd = fd;
 	k.parts.b = b;
 	v.n = n;
-	T_ASSERT(radix_tree_insert(rt, k.bytes, sizeof(k.bytes), v));
+	T_ASSERT(dm_radix_tree_insert(rt, k.bytes, sizeof(k.bytes), v));
 }
 
-static void __invalidate(struct radix_tree *rt, int fd)
+static void __invalidate(struct dm_radix_tree *rt, int fd)
 {
 	union key k;
 
 	k.parts.fd = fd;
-	radix_tree_remove_prefix(rt, k.bytes, sizeof(k.parts.fd));
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	dm_radix_tree_remove_prefix(rt, k.bytes, sizeof(k.parts.fd));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 }
 
-static void _generate_radix_test_sub_pattern(struct radix_tree *rt, int idx)
+static void _generate_radix_test_sub_pattern(struct dm_radix_tree *rt, int idx)
 {
 	int j;
 
@@ -817,7 +815,7 @@ static void _generate_radix_test_sub_pattern(struct radix_tree *rt, int idx)
 /*
  * Generate the similar test patterns as rt_case1.c but algorithmically.
  */
-static void _generate_radix_test_pattern(struct radix_tree *rt)
+static void _generate_radix_test_pattern(struct dm_radix_tree *rt)
 {
 	int fd;
 
@@ -859,16 +857,16 @@ static void _generate_radix_test_pattern(struct radix_tree *rt)
 
 static void test_bcache_scenario3(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 
 	/* Generate test patterns algorithmically instead of static inclusion */
 	_generate_radix_test_pattern(rt);
 }
 
-static bool _uniq_visit(struct radix_tree_iterator *it,
-			const void *key, size_t keylen, union radix_value v)
+static bool _uniq_visit(struct dm_radix_tree_iterator *it,
+			const void *key, size_t keylen, union dm_radix_value v)
 {
-	struct visitor *vt = container_of(it, struct visitor, it);
+	struct visitor *vt = dm_container_of(it, struct visitor, it);
 	T_ASSERT_EQUAL(v.n, 2); // always expecting value == 2
 	vt->count++;
 	return true;
@@ -876,30 +874,30 @@ static bool _uniq_visit(struct radix_tree_iterator *it,
 
 static void test_uniq_insert(void *fixture)
 {
-	struct radix_tree *rt = fixture;
+	struct dm_radix_tree *rt = fixture;
 	struct visitor vt = { .it.visit = _uniq_visit };
 	uint8_t k[6] = "test1";
 	uint8_t l[6] = "test2";
-	union radix_value v1 = { .n = 1 };
-	union radix_value v2 = { .n = 2 };
+	union dm_radix_value v1 = { .n = 1 };
+	union dm_radix_value v2 = { .n = 2 };
 
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v1));
-	T_ASSERT(radix_tree_insert(rt, k, sizeof(k), v1));
-	T_ASSERT_EQUAL(radix_tree_uniq_insert(rt, k, sizeof(k), v2), -1);
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v1));
+	T_ASSERT(dm_radix_tree_insert(rt, k, sizeof(k), v1));
+	T_ASSERT_EQUAL(dm_radix_tree_uniq_insert(rt, k, sizeof(k), v2), -1);
 
-	T_ASSERT(radix_tree_uniq_insert(rt, l, sizeof(l), v1));
-	T_ASSERT_EQUAL(radix_tree_uniq_insert(rt, l, sizeof(l), v2), -1);
+	T_ASSERT(dm_radix_tree_uniq_insert(rt, l, sizeof(l), v1));
+	T_ASSERT_EQUAL(dm_radix_tree_uniq_insert(rt, l, sizeof(l), v2), -1);
 
-	T_ASSERT(radix_tree_is_well_formed(rt));
+	T_ASSERT(dm_radix_tree_is_well_formed(rt));
 
-	radix_tree_iterate(rt, NULL, 0, &vt.it);
-	T_ASSERT_EQUAL(radix_tree_size(rt), vt.count);
+	dm_radix_tree_iterate(rt, NULL, 0, &vt.it);
+	T_ASSERT_EQUAL(dm_radix_tree_size(rt), vt.count);
 }
 
 //----------------------------------------------------------------
 #define T(path, desc, fn) register_test(ts, "/base/data-struct/radix-tree/" path, desc, fn)
 
-void radix_tree_tests(struct dm_list *all_tests)
+void dm_radix_tree_tests(struct dm_list *all_tests)
 {
 	struct test_suite *ts = test_suite_create(rt_init, rt_exit);
 	if (!ts) {

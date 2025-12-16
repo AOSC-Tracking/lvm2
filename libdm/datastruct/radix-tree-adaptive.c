@@ -10,10 +10,7 @@
 // along with this program; if not, write to the Free Software Foundation,
 // Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-#include "radix-tree.h"
-
-#include "base/memory/container_of.h"
-#include "base/memory/zalloc.h"
+#include "libdm/libdevmapper.h"
 
 #include <assert.h>
 #include <stdlib.h>
@@ -36,12 +33,12 @@ enum node_type {
 
 struct value {
 	enum node_type type;
-	union radix_value value;
+	union dm_radix_value value;
 };
 
 // This is used for entries that have a key which is a prefix of another key.
 struct value_chain {
-	union radix_value value;
+	union dm_radix_value value;
 	struct value child;
 };
 
@@ -74,18 +71,18 @@ struct node256 {
 	struct value values[256];
 };
 
-struct radix_tree {
+struct dm_radix_tree {
 	unsigned nr_entries;
 	struct value root;
-	radix_value_dtr dtr;
+	dm_radix_value_dtr dtr;
 	void *dtr_context;
 };
 
 //----------------------------------------------------------------
 
-struct radix_tree *radix_tree_create(radix_value_dtr dtr, void *dtr_context)
+struct dm_radix_tree *dm_radix_tree_create(dm_radix_value_dtr dtr, void *dtr_context)
 {
-	struct radix_tree *rt = malloc(sizeof(*rt));
+	struct dm_radix_tree *rt = dm_malloc(sizeof(*rt));
 
 	if (rt) {
 		rt->nr_entries = 0;
@@ -97,14 +94,14 @@ struct radix_tree *radix_tree_create(radix_value_dtr dtr, void *dtr_context)
 	return rt;
 }
 
-static inline void _dtr(struct radix_tree *rt, union radix_value v)
+static inline void _dtr(struct dm_radix_tree *rt, union dm_radix_value v)
 {
 	if (rt->dtr)
 		rt->dtr(rt->dtr_context, v);
 }
 
 // Returns the number of values removed
-static unsigned _free_node(struct radix_tree *rt, struct value v)
+static unsigned _free_node(struct dm_radix_tree *rt, struct value v)
 {
 	unsigned i, nr = 0;
 	struct value_chain *vc;
@@ -127,61 +124,61 @@ static unsigned _free_node(struct radix_tree *rt, struct value v)
 		vc = v.value.ptr;
 		_dtr(rt, vc->value);
 		nr = 1 + _free_node(rt, vc->child);
-		free(vc);
+		dm_free(vc);
 		break;
 
 	case PREFIX_CHAIN:
 		pc = v.value.ptr;
 		nr = _free_node(rt, pc->child);
-		free(pc);
+		dm_free(pc);
 		break;
 
 	case NODE4:
 		n4 = (struct node4 *) v.value.ptr;
 		for (i = 0; i < n4->nr_entries; i++)
 			nr += _free_node(rt, n4->values[i]);
-		free(n4);
+		dm_free(n4);
 		break;
 
 	case NODE16:
 		n16 = (struct node16 *) v.value.ptr;
 		for (i = 0; i < n16->nr_entries; i++)
 			nr += _free_node(rt, n16->values[i]);
-		free(n16);
+		dm_free(n16);
 		break;
 
 	case NODE48:
 		n48 = (struct node48 *) v.value.ptr;
 		for (i = 0; i < n48->nr_entries; i++)
 			nr += _free_node(rt, n48->values[i]);
-		free(n48);
+		dm_free(n48);
 		break;
 
 	case NODE256:
 		n256 = (struct node256 *) v.value.ptr;
 		for (i = 0; i < 256; i++)
 			nr += _free_node(rt, n256->values[i]);
-		free(n256);
+		dm_free(n256);
 		break;
 	}
 
 	return nr;
 }
 
-void radix_tree_destroy(struct radix_tree *rt)
+void dm_radix_tree_destroy(struct dm_radix_tree *rt)
 {
 	_free_node(rt, rt->root);
-	free(rt);
+	dm_free(rt);
 }
 
-unsigned radix_tree_size(struct radix_tree *rt)
+unsigned dm_radix_tree_size(struct dm_radix_tree *rt)
 {
 	return rt->nr_entries;
 }
 
-static bool _insert(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv);
+static bool _insert(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv);
 
-static bool _insert_unset(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_unset(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	unsigned len = ke - kb;
 
@@ -192,7 +189,7 @@ static bool _insert_unset(struct radix_tree *rt, struct value *v, const uint8_t 
 		rt->nr_entries++;
 	} else {
 		// prefix -> value (all fields explicitly initialized)
-		struct prefix_chain *pc = malloc(sizeof(*pc) + len);
+		struct prefix_chain *pc = dm_malloc(sizeof(*pc) + len);
 		if (!pc)
 			return false;
 
@@ -208,7 +205,7 @@ static bool _insert_unset(struct radix_tree *rt, struct value *v, const uint8_t 
 	return true;
 }
 
-static bool _insert_value(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_value(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	unsigned len = ke - kb;
 
@@ -218,13 +215,13 @@ static bool _insert_value(struct radix_tree *rt, struct value *v, const uint8_t 
 
 	else {
 		// value_chain -> value
-		struct value_chain *vc = zalloc(sizeof(*vc));
+		struct value_chain *vc = dm_zalloc(sizeof(*vc));
 		if (!vc)
 			return false;
 
 		vc->value = v->value;
 		if (!_insert(rt, &vc->child, kb, ke, rv)) {
-			free(vc);
+			dm_free(vc);
 			return false;
 		}
 
@@ -235,13 +232,13 @@ static bool _insert_value(struct radix_tree *rt, struct value *v, const uint8_t 
 	return true;
 }
 
-static bool _insert_value_chain(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_value_chain(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct value_chain *vc = v->value.ptr;
 	return _insert(rt, &vc->child, kb, ke, rv);
 }
 
-static unsigned min(unsigned lhs, unsigned rhs)
+static unsigned _min(unsigned lhs, unsigned rhs)
 {
 	if (lhs <= rhs)
 		return lhs;
@@ -249,7 +246,7 @@ static unsigned min(unsigned lhs, unsigned rhs)
 		return rhs;
 }
 
-static bool _insert_prefix_chain(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_prefix_chain(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct prefix_chain *pc = v->value.ptr;
 
@@ -261,14 +258,14 @@ static bool _insert_prefix_chain(struct radix_tree *rt, struct value *v, const u
 		// There's a common prefix let's split the chain into two and
 		// recurse.
 		struct prefix_chain *pc2;
-		unsigned i, len = min(pc->len, ke - kb);
+		unsigned i, len = _min(pc->len, ke - kb);
 
 		for (i = 0; i < len; i++)
 			if (kb[i] != pc->prefix[i])
 				break;
 
 		// All fields of pc2 are explicitly initialized
-		if (!(pc2 = malloc(sizeof(*pc2) + pc->len - i)))
+		if (!(pc2 = dm_malloc(sizeof(*pc2) + pc->len - i)))
 			return false;
 		pc2->len = pc->len - i;
 		memmove(pc2->prefix, pc->prefix + i, pc2->len);
@@ -286,14 +283,14 @@ static bool _insert_prefix_chain(struct radix_tree *rt, struct value *v, const u
 
 	} else {
 		// Stick an n4 in front.
-		struct node4 *n4 = zalloc(sizeof(*n4));
+		struct node4 *n4 = dm_zalloc(sizeof(*n4));
 		if (!n4)
 			return false;
 
 		n4->keys[0] = pc->prefix[0];
 		if (pc->len == 1) {
 			n4->values[0] = pc->child;
-			free(pc);
+			dm_free(pc);
 			v->value.ptr = NULL;
 		} else {
 			memmove(pc->prefix, pc->prefix + 1, pc->len - 1);
@@ -303,7 +300,7 @@ static bool _insert_prefix_chain(struct radix_tree *rt, struct value *v, const u
 
 		n4->keys[1] = *kb;
 		if (!_insert(rt, n4->values + 1, kb + 1, ke, rv)) {
-			free(n4);
+			dm_free(n4);
 			return false;
 		}
 
@@ -316,11 +313,11 @@ static bool _insert_prefix_chain(struct radix_tree *rt, struct value *v, const u
 	return true;
 }
 
-static bool _insert_node4(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_node4(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct node4 *n4 = v->value.ptr;
 	if (n4->nr_entries == 4) {
-		struct node16 *n16 = zalloc(sizeof(*n16));
+		struct node16 *n16 = dm_zalloc(sizeof(*n16));
 		if (!n16)
 			return false;
 
@@ -330,10 +327,10 @@ static bool _insert_node4(struct radix_tree *rt, struct value *v, const uint8_t 
 
 		n16->keys[4] = *kb;
 		if (!_insert(rt, n16->values + 4, kb + 1, ke, rv)) {
-			free(n16);
+			dm_free(n16);
 			return false;
 		}
-		free(n4);
+		dm_free(n4);
 		v->type = NODE16;
 		v->value.ptr = n16;
 	} else {
@@ -346,13 +343,13 @@ static bool _insert_node4(struct radix_tree *rt, struct value *v, const uint8_t 
 	return true;
 }
 
-static bool _insert_node16(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_node16(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct node16 *n16 = v->value.ptr;
 
 	if (n16->nr_entries == 16) {
 		unsigned i;
-		struct node48 *n48 = zalloc(sizeof(*n48));
+		struct node48 *n48 = dm_zalloc(sizeof(*n48));
 
 		if (!n48)
 			return false;
@@ -368,11 +365,11 @@ static bool _insert_node16(struct radix_tree *rt, struct value *v, const uint8_t
 
 		n48->keys[*kb] = 16;
 		if (!_insert(rt, n48->values + 16, kb + 1, ke, rv)) {
-			free(n48);
+			dm_free(n48);
 			return false;
 		}
 
-		free(n16);
+		dm_free(n16);
 		v->type = NODE48;
 		v->value.ptr = n48;
 	} else {
@@ -385,12 +382,12 @@ static bool _insert_node16(struct radix_tree *rt, struct value *v, const uint8_t
 	return true;
 }
 
-static bool _insert_node48(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_node48(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct node48 *n48 = v->value.ptr;
 	if (n48->nr_entries == 48) {
 		unsigned i;
-		struct node256 *n256 = zalloc(sizeof(*n256));
+		struct node256 *n256 = dm_zalloc(sizeof(*n256));
 		if (!n256)
 			return false;
 
@@ -401,11 +398,11 @@ static bool _insert_node48(struct radix_tree *rt, struct value *v, const uint8_t
 		}
 
 		if (!_insert(rt, n256->values + *kb, kb + 1, ke, rv)) {
-			free(n256);
+			dm_free(n256);
 			return false;
 		}
 
-		free(n48);
+		dm_free(n48);
 		v->type = NODE256;
 		v->value.ptr = n256;
 
@@ -420,7 +417,7 @@ static bool _insert_node48(struct radix_tree *rt, struct value *v, const uint8_t
 	return true;
 }
 
-static bool _insert_node256(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert_node256(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	struct node256 *n256 = v->value.ptr;
 	bool r, was_unset = n256->values[*kb].type == UNSET;
@@ -433,7 +430,7 @@ static bool _insert_node256(struct radix_tree *rt, struct value *v, const uint8_
 }
 
 // FIXME: the tree should not be touched if insert fails (eg, OOM)
-static bool _insert(struct radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union radix_value rv)
+static bool _insert(struct dm_radix_tree *rt, struct value *v, const uint8_t *kb, const uint8_t *ke, union dm_radix_value rv)
 {
 	if (kb == ke) {
 		if (v->type == UNSET) {
@@ -446,7 +443,7 @@ static bool _insert(struct radix_tree *rt, struct value *v, const uint8_t *kb, c
 
 		} else {
 			// All fields explicitly initialized
-			struct value_chain *vc = malloc(sizeof(*vc));
+			struct value_chain *vc = dm_malloc(sizeof(*vc));
 			if (!vc)
 				return false;
 
@@ -559,7 +556,7 @@ static struct lookup_result _lookup_prefix(struct value *v, const uint8_t *kb, c
 	return (struct lookup_result) {.v = v, .kb = kb};
 }
 
-bool radix_tree_insert(struct radix_tree *rt, const void *key, size_t keylen, union radix_value rv)
+bool dm_radix_tree_insert(struct dm_radix_tree *rt, const void *key, size_t keylen, union dm_radix_value rv)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -567,17 +564,18 @@ bool radix_tree_insert(struct radix_tree *rt, const void *key, size_t keylen, un
 	return _insert(rt, lr.v, lr.kb, ke, rv);
 }
 
-int radix_tree_uniq_insert(struct radix_tree *rt, const void *key, size_t keylen, union radix_value rv)
+int dm_radix_tree_uniq_insert(struct dm_radix_tree *rt, const void *key, size_t keylen, union dm_radix_value rv)
 {
 	unsigned entries = rt->nr_entries;
-	return radix_tree_insert(rt, key, keylen, rv) ?
+	return dm_radix_tree_insert(rt, key, keylen, rv) ?
 		((entries != rt->nr_entries) ? 1 : -1) : 0;
 }
+
 
 static void _degrade_to_n16(struct node48 *n48, struct value *result)
 {
 	unsigned i, count = 0;
-	struct node16 *n16 = zalloc(sizeof(*n16));
+	struct node16 *n16 = dm_zalloc(sizeof(*n16));
 
 	assert(n16 != NULL);
 
@@ -599,7 +597,7 @@ static void _degrade_to_n16(struct node48 *n48, struct value *result)
 static void _degrade_to_n48(struct node256 *n256, struct value *result)
 {
 	unsigned i, count = 0;
-	struct node48 *n48 = zalloc(sizeof(*n48));
+	struct node48 *n48 = dm_zalloc(sizeof(*n48));
 
 	assert(n48 != NULL);
 
@@ -636,7 +634,7 @@ static void _erase_elt(void *array, size_t obj_size, unsigned count, unsigned id
 	memset(((uint8_t *) array) + (count - 1) * obj_size, 0, obj_size);
 }
 
-static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb, const uint8_t *ke)
+static bool _remove(struct dm_radix_tree *rt, struct value *root, const uint8_t *kb, const uint8_t *ke)
 {
 	bool r;
 	unsigned i, j;
@@ -658,7 +656,7 @@ static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb
 			vc = root->value.ptr;
 			_dtr(rt, vc->value);
 			*root = vc->child;
-			free(vc);
+			dm_free(vc);
 			return true;
 
 		} else
@@ -677,7 +675,7 @@ static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb
 		if (r && (vc->child.type == UNSET)) {
 			root->type = VALUE;
 			root->value = vc->value;
-			free(vc);
+			dm_free(vc);
 		}
 		return r;
 
@@ -693,7 +691,7 @@ static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb
 		r = _remove(rt, &pc->child, kb + pc->len, ke);
 		if (r && pc->child.type == UNSET) {
 			root->type = UNSET;
-			free(pc);
+			dm_free(pc);
 		}
 		return r;
 
@@ -710,7 +708,7 @@ static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb
 
 					n4->nr_entries--;
 					if (!n4->nr_entries) {
-						free(n4);
+						dm_free(n4);
 						root->type = UNSET;
 					}
 				}
@@ -774,7 +772,7 @@ static bool _remove(struct radix_tree *rt, struct value *root, const uint8_t *kb
 	return false;
 }
 
-bool radix_tree_remove(struct radix_tree *rt, const void *key, size_t keylen)
+bool dm_radix_tree_remove(struct dm_radix_tree *rt, const void *key, size_t keylen)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -807,7 +805,7 @@ static bool _prefix_chain_matches(const struct lookup_result *lr, const uint8_t 
 	return false;
 }
 
-static bool _remove_subtree(struct radix_tree *rt, struct value *root, const uint8_t *kb, const uint8_t *ke, unsigned *count)
+static bool _remove_subtree(struct dm_radix_tree *rt, struct value *root, const uint8_t *kb, const uint8_t *ke, unsigned *count)
 {
 	bool r;
 	unsigned i, j, len;
@@ -836,13 +834,13 @@ static bool _remove_subtree(struct radix_tree *rt, struct value *root, const uin
 		if (r && (vc->child.type == UNSET)) {
 			root->type = VALUE;
 			root->value = vc->value;
-			free(vc);
+			dm_free(vc);
 		}
 		return r;
 
 	case PREFIX_CHAIN:
 		pc = root->value.ptr;
-		len = min(pc->len, ke - kb);
+		len = _min(pc->len, ke - kb);
 		for (i = 0; i < len; i++)
 			if (kb[i] != pc->prefix[i])
 				return true;
@@ -850,7 +848,7 @@ static bool _remove_subtree(struct radix_tree *rt, struct value *root, const uin
 		r = _remove_subtree(rt, &pc->child, len < pc->len ? ke : (kb + pc->len), ke, count);
 		if (r && pc->child.type == UNSET) {
 			root->type = UNSET;
-			free(pc);
+			dm_free(pc);
 		}
 		return r;
 
@@ -867,7 +865,7 @@ static bool _remove_subtree(struct radix_tree *rt, struct value *root, const uin
 
 					n4->nr_entries--;
 					if (!n4->nr_entries) {
-						free(n4);
+						dm_free(n4);
 						root->type = UNSET;
 					}
 				}
@@ -935,7 +933,7 @@ static bool _remove_subtree(struct radix_tree *rt, struct value *root, const uin
 	return false;
 }
 
-unsigned radix_tree_remove_prefix(struct radix_tree *rt, const void *prefix, size_t prefix_len)
+unsigned dm_radix_tree_remove_prefix(struct dm_radix_tree *rt, const void *prefix, size_t prefix_len)
 {
 	const uint8_t *kb = prefix;
 	const uint8_t *ke = kb + prefix_len;
@@ -949,8 +947,8 @@ unsigned radix_tree_remove_prefix(struct radix_tree *rt, const void *prefix, siz
 
 //----------------------------------------------------------------
 
-bool radix_tree_lookup(struct radix_tree *rt, const void *key, size_t keylen,
-		       union radix_value *result)
+bool dm_radix_tree_lookup(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value *result)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -976,7 +974,7 @@ bool radix_tree_lookup(struct radix_tree *rt, const void *key, size_t keylen,
 }
 
 // FIXME: build up the keys too
-static bool _iterate(struct radix_tree_iterator *it, const struct value *v)
+static bool _iterate(struct dm_radix_tree_iterator *it, const struct value *v)
 {
 	unsigned i;
 	const struct value_chain *vc;
@@ -1035,8 +1033,8 @@ static bool _iterate(struct radix_tree_iterator *it, const struct value *v)
 	return false;
 }
 
-void radix_tree_iterate(struct radix_tree *rt, const void *key, size_t keylen,
-			struct radix_tree_iterator *it)
+void dm_radix_tree_iterate(struct dm_radix_tree *rt, const void *key, size_t keylen,
+			struct dm_radix_tree_iterator *it)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -1190,7 +1188,7 @@ static bool _check_nodes(struct value *v, unsigned *count)
 	return false;
 }
 
-bool radix_tree_is_well_formed(struct radix_tree *rt)
+bool dm_radix_tree_is_well_formed(struct dm_radix_tree *rt)
 {
 	unsigned count = 0;
 
@@ -1313,7 +1311,7 @@ static void _dump(FILE *out, struct value v, unsigned indent)
 	}
 }
 
-void radix_tree_dump(struct radix_tree *rt, FILE *out)
+void dm_radix_tree_dump(struct dm_radix_tree *rt, FILE *out)
 {
 	_dump(out, rt->root, 0);
 }

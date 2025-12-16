@@ -12,25 +12,28 @@
 
 //----------------------------------------------------------------
 
+#include <stddef.h>  // offsetof
+
+
 #ifdef SIMPLE_RADIX_TREE
-#include "base/data-struct/radix-tree-simple.c"
+#include "radix-tree-simple.c"
 #else
-#include "base/data-struct/radix-tree-adaptive.c"
+#include "radix-tree-adaptive.c"
 #endif
 
 //----------------------------------------------------------------
 
 struct visitor {
-	struct radix_tree_iterator it;
+	struct dm_radix_tree_iterator it;
 	unsigned pos, nr_entries;
-	union radix_value *values;
+	union dm_radix_value *values;
 };
 
-static bool _visitor(struct radix_tree_iterator *it,
+static bool _visitor(struct dm_radix_tree_iterator *it,
 		     const void *key, size_t keylen,
-		     union radix_value v)
+		     union dm_radix_value v)
 {
-	struct visitor *vt = container_of(it, struct visitor, it);
+	struct visitor *vt = dm_container_of(it, struct visitor, it);
 
 	if (vt->pos >= vt->nr_entries)
 		return false;
@@ -40,18 +43,18 @@ static bool _visitor(struct radix_tree_iterator *it,
 	return true;
 }
 
-bool radix_tree_values(struct radix_tree *rt, const void *key, size_t keylen,
-		       union radix_value **values, unsigned *nr_values)
+bool dm_radix_tree_values(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value **values, unsigned *nr_values)
 {
 	struct visitor vt = {
 		.it.visit = _visitor,
 		.nr_entries = rt->nr_entries,
-		.values = calloc(rt->nr_entries + 1, sizeof(union radix_value)),
+		.values = calloc(rt->nr_entries + 1, sizeof(union dm_radix_value)),
 	};
 
 	if (vt.values) {
 		// build set of all values in current radix tree
-		radix_tree_iterate(rt, key, keylen, &vt.it);
+		dm_radix_tree_iterate(rt, key, keylen, &vt.it);
 		*nr_values = vt.pos;
 		*values = vt.values;
 		return true;

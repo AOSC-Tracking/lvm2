@@ -13,13 +13,11 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
-#include "base/data-struct/radix-tree.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 
 struct pfilter {
-	struct radix_tree *devices;
+	struct dm_radix_tree *devices;
 	struct dev_filter *real;
 	struct dev_types *dt;
 };
@@ -56,9 +54,9 @@ static int _bad_device;
 static int _init_hash(struct pfilter *pf)
 {
 	if (pf->devices)
-		radix_tree_destroy(pf->devices);
+		dm_radix_tree_destroy(pf->devices);
 
-	if (!(pf->devices = radix_tree_create(NULL, NULL)))
+	if (!(pf->devices = dm_radix_tree_create(NULL, NULL)))
 		return_0;
 
 	return 1;
@@ -73,7 +71,7 @@ static void _persistent_filter_wipe(struct cmd_context *cmd, struct dev_filter *
 		_init_hash(pf);
 	} else {
 		dm_list_iterate_items(sl, &dev->aliases)
-			(void) radix_tree_remove(pf->devices, sl->str, strlen(sl->str));
+			(void) dm_radix_tree_remove(pf->devices, sl->str, strlen(sl->str));
 	}
 }
 
@@ -94,7 +92,7 @@ static int _lookup_p(struct cmd_context *cmd, struct dev_filter *f, struct devic
 		return 0;
 	}
 
-	l = radix_tree_lookup_ptr(pf->devices, devname, strlen(devname));
+	l = dm_radix_tree_lookup_ptr(pf->devices, devname, strlen(devname));
 
 	/* Cached bad, skip dev */
 	if (l == PF_BAD_DEVICE) {
@@ -132,7 +130,7 @@ static int _lookup_p(struct cmd_context *cmd, struct dev_filter *f, struct devic
 			log_debug_devs("filter caching %s %s.", pass ? "good" : "bad", devname);
 
 		dm_list_iterate_items(sl, &dev->aliases)
-			if (!radix_tree_insert_ptr(pf->devices, sl->str, strlen(sl->str), l)) {
+			if (!dm_radix_tree_insert_ptr(pf->devices, sl->str, strlen(sl->str), l)) {
 				log_error("Failed to hash alias to filter.");
 				return 0;
 			}
@@ -148,7 +146,7 @@ static void _persistent_destroy(struct dev_filter *f)
 	if (f->use_count)
 		log_error(INTERNAL_ERROR "Destroying persistent filter while in use %u times.", f->use_count);
 
-	radix_tree_destroy(pf->devices);
+	dm_radix_tree_destroy(pf->devices);
 	pf->real->destroy(pf->real);
 	free(pf);
 	free(f);
@@ -159,7 +157,7 @@ struct dev_filter *persistent_filter_create(struct dev_types *dt, struct dev_fil
 	struct pfilter *pf;
 	struct dev_filter *f = NULL;
 
-	if (!(pf = zalloc(sizeof(*pf)))) {
+	if (!(pf = dm_zalloc(sizeof(*pf)))) {
 		log_error("Allocation of persistent filter failed.");
 		return NULL;
 	}
@@ -173,7 +171,7 @@ struct dev_filter *persistent_filter_create(struct dev_types *dt, struct dev_fil
 		goto bad;
 	}
 
-	if (!(f = zalloc(sizeof(*f)))) {
+	if (!(f = dm_zalloc(sizeof(*f)))) {
 		log_error("Allocation of device filter for persistent filter failed.");
 		goto bad;
 	}
@@ -191,7 +189,7 @@ struct dev_filter *persistent_filter_create(struct dev_types *dt, struct dev_fil
 
       bad:
 	if (pf->devices)
-		radix_tree_destroy(pf->devices);
+		dm_radix_tree_destroy(pf->devices);
 	free(pf);
 	free(f);
 	return NULL;

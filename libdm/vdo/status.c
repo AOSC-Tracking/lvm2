@@ -15,11 +15,9 @@
 /* Note: this object is also used by VDO dmeventd plugin for parsing status */
 /* File could be included by VDO plugin and can use original libdm library */
 #ifndef LIB_DMEVENT_H
-#include "device_mapper/all.h"
+#include "libdm/libdevmapper.h"
 #endif
 
-#include "device_mapper/vdo/target.h"
-#include "base/memory/zalloc.h"
 
 #include <ctype.h>
 #include <stdlib.h>
@@ -205,7 +203,7 @@ bool dm_vdo_status_parse(struct dm_pool *mem, const char *input,
 	const char *te;
 	struct dm_vdo_status *s;
 
-	s = (!mem) ? zalloc(sizeof(*s)) : dm_pool_zalloc(mem, sizeof(*s));
+	s = (!mem) ? dm_zalloc(sizeof(*s)) : dm_pool_zalloc(mem, sizeof(*s));
 
 	if (!s) {
 		_set_error(result, "out of memory");

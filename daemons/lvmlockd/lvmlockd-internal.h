@@ -11,10 +11,12 @@
 #ifndef _LVM_LVMLOCKD_INTERNAL_H
 #define _LVM_LVMLOCKD_INTERNAL_H
 
-#include "base/memory/container_of.h"
 
 #include <stdint.h>
 #include <pthread.h>
+#include <stdlib.h>
+
+#include "libdm/libdevmapper.h"
 
 #define MAX_NAME 64
 #define MAX_ARGS 64
@@ -331,7 +333,7 @@ static inline int list_empty(const struct list_head *head)
 }
 
 #define list_entry(ptr, type, member) \
-	container_of(ptr, type, member)
+	dm_container_of(ptr, type, member)
 
 #define list_first_entry(ptr, type, member) \
 	list_entry((ptr)->next, type, member)

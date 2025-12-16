@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/device/online.h"
 #include "lib/config/defaults.h"
@@ -175,7 +174,7 @@ int get_pvs_online(struct dm_list *pvs_online, const char *vgname)
 		if (vgname && strcmp(file_vgname, vgname))
 			continue;
 
-		if (!(po = zalloc(sizeof(*po))))
+		if (!(po = dm_zalloc(sizeof(*po))))
 			continue;
 
 		memcpy(po->pvid, de->d_name, ID_LEN);
@@ -426,7 +425,7 @@ int get_pvs_lookup(struct dm_list *pvs_online, const char *vgname)
 			goto bad;
 		}
 
-		if (!(po = zalloc(sizeof(*po))))
+		if (!(po = dm_zalloc(sizeof(*po))))
 			goto_bad;
 
 		memcpy(po->pvid, pvid, ID_LEN);

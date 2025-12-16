@@ -371,7 +371,7 @@ int lm_add_resource_dlm(struct lockspace *ls, struct resource *r, int with_lock_
 	int rv;
 
 	if (r->type == LD_RT_GL || r->type == LD_RT_VG) {
-		buf = zalloc(sizeof(struct val_blk) + DLM_LVB_LEN);
+		buf = dm_zalloc(sizeof(struct val_blk) + DLM_LVB_LEN);
 		if (!buf)
 			return -ENOMEM;
 

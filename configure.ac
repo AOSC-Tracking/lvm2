@@ -2052,7 +2052,6 @@ dnl -- keep utility scripts running properly
 AC_CONFIG_FILES([
 Makefile
 make.tmpl
-libdm/make.tmpl
 daemons/Makefile
 daemons/cmirrord/Makefile
 daemons/dmeventd/Makefile

@@ -10,10 +10,7 @@
 // along with this program; if not, write to the Free Software Foundation,
 // Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-#include "radix-tree.h"
-
-#include "base/memory/container_of.h"
-#include "base/memory/zalloc.h"
+#include "libdm/libdevmapper.h"
 
 #include <assert.h>
 #include <stdlib.h>
@@ -32,20 +29,20 @@ struct node {
 	struct node *center;
 
 	bool has_value;
-	union radix_value value;
+	union dm_radix_value value;
 };
 
-struct radix_tree {
-	radix_value_dtr dtr;
+struct dm_radix_tree {
+	dm_radix_value_dtr dtr;
 	void *dtr_context;
 	unsigned nr_entries;
 
 	struct node *root;
 };
 
-struct radix_tree *radix_tree_create(radix_value_dtr dtr, void *dtr_context)
+struct dm_radix_tree *dm_radix_tree_create(dm_radix_value_dtr dtr, void *dtr_context)
 {
-	struct radix_tree *rt = zalloc(sizeof(*rt));
+	struct dm_radix_tree *rt = dm_zalloc(sizeof(*rt));
 
 	if (rt) {
 		rt->dtr = dtr;
@@ -56,7 +53,7 @@ struct radix_tree *radix_tree_create(radix_value_dtr dtr, void *dtr_context)
 }
 
 // Returns the number of entries in the tree
-static unsigned _destroy_tree(struct node *n, radix_value_dtr dtr, void *context)
+static unsigned _destroy_tree(struct node *n, dm_radix_value_dtr dtr, void *context)
 {
 	unsigned r;
 
@@ -73,15 +70,15 @@ static unsigned _destroy_tree(struct node *n, radix_value_dtr dtr, void *context
 		r++;
 	}
 
-	free(n);
+	dm_free(n);
 
 	return r;
 }
 
-void radix_tree_destroy(struct radix_tree *rt)
+void dm_radix_tree_destroy(struct dm_radix_tree *rt)
 {
 	_destroy_tree(rt->root, rt->dtr, rt->dtr_context);
-	free(rt);
+	dm_free(rt);
 }
 
 static unsigned _count(struct node *n)
@@ -101,7 +98,7 @@ static unsigned _count(struct node *n)
 	return r;
 }
 
-unsigned radix_tree_size(struct radix_tree *rt)
+unsigned dm_radix_tree_size(struct dm_radix_tree *rt)
 {
 	return _count(rt->root);
 }
@@ -123,12 +120,12 @@ static struct node **_lookup(struct node **pn, const uint8_t *kb, const uint8_t 
 		return _lookup(&n->center, kb + 1, ke);
 }
 
-static bool _insert(struct node **pn, const uint8_t *kb, const uint8_t *ke, union radix_value v)
+static bool _insert(struct node **pn, const uint8_t *kb, const uint8_t *ke, union dm_radix_value v)
 {
 	struct node *n = *pn;
 
 	if (!n) {
-		n = zalloc(sizeof(*n));
+		n = dm_zalloc(sizeof(*n));
 		if (!n)
 			return false;
 
@@ -152,8 +149,8 @@ static bool _insert(struct node **pn, const uint8_t *kb, const uint8_t *ke, unio
 		return _insert(&n->center, kb + 1, ke, v);
 }
 
-bool radix_tree_insert(struct radix_tree *rt, const void *key, size_t keylen,
-		       union radix_value v)
+bool dm_radix_tree_insert(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value v)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -165,7 +162,7 @@ bool radix_tree_insert(struct radix_tree *rt, const void *key, size_t keylen,
 	return true;
 }
 
-bool radix_tree_remove(struct radix_tree *rt, const void *key, size_t keylen)
+bool dm_radix_tree_remove(struct dm_radix_tree *rt, const void *key, size_t keylen)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -187,13 +184,13 @@ bool radix_tree_remove(struct radix_tree *rt, const void *key, size_t keylen)
 	}
 
 	// FIXME: delete parent if this was the last entry
-	free(n);
+	dm_free(n);
 	*pn = NULL;
 
 	return true;
 }
 
-unsigned radix_tree_remove_prefix(struct radix_tree *rt, const void *prefix, size_t prefix_len)
+unsigned dm_dm_radix_tree_remove_prefix(struct dm_radix_tree *rt, const void *prefix, size_t prefix_len)
 {
 	const uint8_t *kb = prefix;
 	const uint8_t *ke = kb + prefix_len;
@@ -210,8 +207,8 @@ unsigned radix_tree_remove_prefix(struct radix_tree *rt, const void *prefix, siz
 	return count;
 }
 
-bool radix_tree_lookup(struct radix_tree *rt, const void *key, size_t keylen,
-		       union radix_value *result)
+bool dm_radix_tree_lookup(struct dm_radix_tree *rt, const void *key, size_t keylen,
+		       union dm_radix_value *result)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -226,7 +223,7 @@ bool radix_tree_lookup(struct radix_tree *rt, const void *key, size_t keylen,
 	return false;
 }
 
-static void _iterate(struct node *n, struct radix_tree_iterator *it)
+static void _iterate(struct node *n, struct dm_dm_radix_tree_iterator *it)
 {
 	if (!n)
 		return;
@@ -241,8 +238,8 @@ static void _iterate(struct node *n, struct radix_tree_iterator *it)
 	_iterate(n->right, it);
 }
 
-void radix_tree_iterate(struct radix_tree *rt, const void *key, size_t keylen,
-                        struct radix_tree_iterator *it)
+void dm_radix_tree_iterate(struct dm_radix_tree *rt, const void *key, size_t keylen,
+                        struct dm_dm_radix_tree_iterator *it)
 {
 	const uint8_t *kb = key;
 	const uint8_t *ke = kb + keylen;
@@ -262,7 +259,7 @@ void radix_tree_iterate(struct radix_tree *rt, const void *key, size_t keylen,
 	}
 }
 
-bool radix_tree_is_well_formed(struct radix_tree *rt)
+bool dm_radix_tree_is_well_formed(struct dm_radix_tree *rt)
 {
 	return true;
 }
@@ -290,7 +287,7 @@ static void _dump(FILE *out, struct node *n, unsigned indent)
 	_dump(out, n->right, indent + 1);
 }
 
-void radix_tree_dump(struct radix_tree *rt, FILE *out)
+void dm_radix_tree_dump(struct dm_radix_tree *rt, FILE *out)
 {
 	_dump(out, rt->root, 0);
 }

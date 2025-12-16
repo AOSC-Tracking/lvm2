@@ -23,6 +23,7 @@ SOURCES =\
 	datastruct/bitset.c \
 	datastruct/hash.c \
 	datastruct/list.c \
+	datastruct/radix-tree.c \
 	libdm-common.c \
 	libdm-config.c \
 	libdm-deptree.c \
@@ -34,9 +35,13 @@ SOURCES =\
 	libdm-timestamp.c \
 	mm/dbg_malloc.c \
 	mm/pool.c \
+	raid/raid_parser.c \
 	regex/matcher.c \
 	regex/parse_rx.c \
 	regex/ttree.c \
+	vdo/vdo_target.c \
+	vdo/vdo_reader.c \
+	vdo/status.c \
 	$(interface)/libdm-iface.c
 
 INCLUDES = -I$(srcdir)/$(interface)
@@ -57,7 +62,7 @@ CFLOW_LIST_TARGET = libdevmapper.cflow
 EXPORTED_HEADER = $(srcdir)/libdevmapper.h
 EXPORTED_FN_PREFIX = dm
 
-include $(top_builddir)/libdm/make.tmpl
+include $(top_builddir)/make.tmpl
 
 PROGS_CFLAGS = $(UDEV_CFLAGS)
 

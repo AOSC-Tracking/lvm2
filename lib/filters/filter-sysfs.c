@@ -85,7 +85,7 @@ struct dev_filter *sysfs_filter_create(const char *sysfs_dir)
 		return NULL;
 
 	len = strlen(sysfs_dir) + 1;
-	if (!(f = zalloc(sizeof(*f) + len)))
+	if (!(f = dm_zalloc(sizeof(*f) + len)))
 		return NULL;
 
 	f->passes_filter = _accept_p;

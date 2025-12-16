@@ -12,11 +12,9 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "device_mapper/misc/dmlib.h"
-#include "device_mapper/all.h"
+#include "libdm/misc/dmlib.h"
+#include "libdm/libdevmapper.h"
 
-#include "vdo_limits.h"
-#include "target.h"
 
 /* validate vdo target parameters and  'vdo_size' in sectors */
 bool dm_vdo_validate_target_params(const struct dm_vdo_target_params *vtp,

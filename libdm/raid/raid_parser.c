@@ -16,9 +16,8 @@
  * Support counting number of failed device bits in dm-raid superblock bit arrays or clear them out.
  */
 
-#include "device_mapper/misc/dmlib.h"
-#include "device_mapper/all.h"
-#include "device_mapper/raid/target.h"
+#include "libdm/misc/dmlib.h"
+#include "libdm/libdevmapper.h"
 #include "lib/mm/xlate.h"
 #include <fcntl.h>
 #include <unistd.h>

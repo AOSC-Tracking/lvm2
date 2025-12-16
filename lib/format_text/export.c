@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "import-export.h"
 #include "lvm-version.h"
@@ -25,7 +24,6 @@
 #include "lib/commands/toolcontext.h"
 #include "lib/device/device_id.h"
 #include "libdaemon/client/config-util.h"
-#include "base/data-struct/radix-tree.h"
 
 #include <stdarg.h>
 #include <time.h>
@@ -54,7 +52,7 @@ typedef int (*nl_fn) (struct formatter * f);
  * exporting the vg, ie. writing it to a file.
  */
 struct formatter {
-	struct radix_tree *pv_idx;	/* dev_name id -> pv_name (eg, pv1) */
+	struct dm_radix_tree *pv_idx;	/* dev_name id -> pv_name (eg, pv1) */
 
 	union {
 		FILE *fp;	/* where we're writing to */
@@ -511,9 +509,9 @@ static int _print_vg(struct formatter *f, struct volume_group *vg)
 /* Get the pv index  %d name from the formatters radix tree. */
 static int _get_pv_idx(const struct formatter *f, const struct physical_volume *pv)
 {
-	union radix_value idx;
+	union dm_radix_value idx;
 
-	if (!pv || !radix_tree_lookup(f->pv_idx, &pv, sizeof(pv), &idx)) {
+	if (!pv || !dm_radix_tree_lookup(f->pv_idx, &pv, sizeof(pv), &idx)) {
 		log_error(INTERNAL_ERROR "PV name for %s missing in metadata export radix tree.",
 			  (pv) ? pv_dev_name(pv) : "");
 		return -1;
@@ -955,18 +953,18 @@ static int _print_historical_lvs(struct formatter *f, struct volume_group *vg)
  */
 static int _build_pv_idx(struct formatter *f, struct volume_group *vg)
 {
-	union radix_value count = { 0 };
+	union dm_radix_value count = { 0 };
 	struct pv_list *pvl;
 	struct physical_volume *pv;
 
-	if (!(f->pv_idx = radix_tree_create(NULL, NULL)))
+	if (!(f->pv_idx = dm_radix_tree_create(NULL, NULL)))
 		return_0;
 
 	dm_list_iterate_items(pvl, &vg->pvs) {
 		pv = pvl->pv;
 
 		/* FIXME But skip if there's already an LV called pv%d ! */
-		if (!radix_tree_insert(f->pv_idx, &pv, sizeof(pv), count))
+		if (!dm_radix_tree_insert(f->pv_idx, &pv, sizeof(pv), count))
 			return_0;
 		count.n++;
 	}
@@ -1016,7 +1014,7 @@ static int _text_vg_export(struct formatter *f,
 
       out:
 	if (f->pv_idx) {
-		radix_tree_destroy(f->pv_idx);
+		dm_radix_tree_destroy(f->pv_idx);
 		f->pv_idx = NULL;
 	}
 
@@ -1057,7 +1055,7 @@ size_t text_vg_export_raw(struct volume_group *vg, const char *desc, char **buf,
 
 	_init();
 
-	if (!(f.data.buf.start = zalloc(f.data.buf.size))) {
+	if (!(f.data.buf.start = dm_zalloc(f.data.buf.size))) {
 		log_error("text_export buffer allocation failed");
 		return 0;
 	}

@@ -187,7 +187,7 @@ static int _get_other_devs(struct cmd_context *cmd, struct dm_list *new_devs, st
 	while ((dev = dev_iter_get(cmd, iter))) {
 		if (device_list_find_dev(new_devs, dev))
 			continue;
-		if (!(devl = zalloc(sizeof(*devl)))) {
+		if (!(devl = dm_zalloc(sizeof(*devl)))) {
 			r = 0;
 			goto_bad;
 		}
@@ -273,7 +273,7 @@ int vgimportclone(struct cmd_context *cmd, int argc, char **argv)
 			goto out;
 		}
 
-		if (!(devl = zalloc(sizeof(*devl))))
+		if (!(devl = dm_zalloc(sizeof(*devl))))
 			goto_out;
 
 		devl->dev = dev;

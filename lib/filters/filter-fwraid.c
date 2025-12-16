@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 #include "lib/commands/toolcontext.h"
@@ -112,7 +111,7 @@ struct dev_filter *fwraid_filter_create(struct dev_types *dt __attribute__((unus
 {
 	struct dev_filter *f;
 
-	if (!(f = zalloc(sizeof(*f)))) {
+	if (!(f = dm_zalloc(sizeof(*f)))) {
 		log_error("Firmware RAID filter allocation failed");
 		return NULL;
 	}

@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 #include "lib/commands/toolcontext.h"
@@ -53,7 +52,7 @@ struct dev_filter *deviceid_filter_create(struct cmd_context *cmd)
 {
 	struct dev_filter *f;
 
-	if (!(f = zalloc(sizeof(struct dev_filter)))) {
+	if (!(f = dm_zalloc(sizeof(struct dev_filter)))) {
 		log_error("deviceid filter allocation failed");
 		return NULL;
 	}

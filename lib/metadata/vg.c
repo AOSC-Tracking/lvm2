@@ -20,7 +20,6 @@
 #include "lib/commands/toolcontext.h"
 #include "lib/format_text/archiver.h"
 #include "lib/device/persist.h"
-#include "base/data-struct/radix-tree.h"
 
 struct volume_group *alloc_vg(const char *pool_name, struct cmd_context *cmd,
 			      const char *vg_name)
@@ -80,13 +79,13 @@ static void _free_vg(struct volume_group *vg)
 		config_destroy(vg->committed_cft);
 
 	if (vg->lv_names)
-		radix_tree_destroy(vg->lv_names);
+		dm_radix_tree_destroy(vg->lv_names);
 
 	if (vg->lv_uuids)
-		radix_tree_destroy(vg->lv_uuids);
+		dm_radix_tree_destroy(vg->lv_uuids);
 
 	if (vg->pv_names)
-		radix_tree_destroy(vg->pv_names);
+		dm_radix_tree_destroy(vg->pv_names);
 
 	dm_pool_destroy(vg->vgmem);
 }
@@ -142,7 +141,7 @@ int unlink_lv_from_vg(struct logical_volume *lv)
 	/* lv->lv_name stays valid for historical LV usage
 	 * So just remove the name from active lv_names */
 	if (lv->vg->lv_names &&
-	    !radix_tree_remove(lv->vg->lv_names, lv->name, strlen(lv->name)))
+	    !dm_radix_tree_remove(lv->vg->lv_names, lv->name, strlen(lv->name)))
 		stack;
 
 	return 1;
