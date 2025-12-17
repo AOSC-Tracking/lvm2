@@ -136,7 +136,6 @@
  */
 
 #include "lib/misc/lib.h"
-#include "base/memory/zalloc.h"
 #include "lib/label/label.h"
 #include "lib/misc/crc.h"
 #include "lib/cache/lvmcache.h"
@@ -850,7 +849,7 @@ static int _read_hint_file(struct cmd_context *cmd, struct dm_list *hints, int *
 			if (!_dm_strncpy(hint.vgname, vgname + 3, sizeof(hint.vgname)))
 				continue;
 
-		if (!(alloc_hint = zalloc(sizeof(struct hint)))) {
+		if (!(alloc_hint = dm_zalloc(sizeof(struct hint)))) {
 			ret = 0;
 			break;
 		}

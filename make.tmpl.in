@@ -190,8 +190,6 @@ vpath %.in $(srcdir)
 vpath %.po $(srcdir)
 vpath %.exported_symbols $(srcdir)
 
-interface = @interface@
-interfacebuilddir = $(top_builddir)/libdm/$(interface)
 rpmbuilddir = $(abs_top_builddir)/build
 
 # The number of jobs to run, if blank, defaults to the make standard
@@ -335,7 +333,7 @@ endif
 endif
 
 ifeq ("@BUILD_DMEVENTD@", "yes")
-  DMEVENT_LIBS = -L$(top_builddir)/daemons/dmeventd -ldevmapper-event -L$(interfacebuilddir) -ldevmapper
+  DMEVENT_LIBS = -L$(top_builddir)/daemons/dmeventd -ldevmapper-event -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -ldevmapper-base -ldevmapper-core
 endif
 
 # Combination of DEBUG_POOL and DEBUG_ENFORCE_POOL_LOCKING is not supported.
@@ -363,7 +361,7 @@ LIB_VERSION_DM := $(shell $(AWK) -F '.' '{printf "%s.%s",$$1,$$2}' $(top_srcdir)
 
 LIB_VERSION_APP := $(shell $(AWK) -F '[(). ]' '{printf "%s.%s",$$1,$$4}' $(top_srcdir)/VERSION)
 
-INCLUDES += -I$(srcdir) -I$(top_srcdir) -I$(top_builddir)/include -include configure.h
+INCLUDES += -I$(srcdir) -I$(top_srcdir) -I$(top_builddir)/include -I$(top_srcdir)/libdm -I$(top_srcdir)/libdm/base -I$(top_srcdir)/libdm/core -I$(top_srcdir)/libdm/stats -include configure.h
 
 #VDO_INCLUDES=-I@VDO_INCLUDE@
 
@@ -401,9 +399,13 @@ ifeq ("@SHARED_LINK@", "yes")
 endif
 
 INTERNAL_LIBS = \
-	$(top_builddir)/libdaemon/client/libdaemonclient.a \
-	$(top_builddir)/device_mapper/libdevice-mapper.a \
-	$(top_builddir)/base/libbase.a
+	$(top_builddir)/libdaemon/client/libdaemonclient.a
+
+DM_BASE_LIBS = $(M_LIBS) $(PTHREAD_LIBS)
+DM_CORE_LIBS = $(SELINUX_LIBS) $(UDEV_LIBS) -L$(top_builddir)/libdm/base -ldevmapper-base
+DM_STATS_LIBS = $(M_LIBS) -L$(top_builddir)/libdm/core -ldevmapper-core -L$(top_builddir)/libdm/base -ldevmapper-base
+
+LIBS += -L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats -ldevmapper-base -ldevmapper-core -ldevmapper-stats -Wl,-rpath,$(top_builddir)/libdm/base -Wl,-rpath,$(top_builddir)/libdm/core -Wl,-rpath,$(top_builddir)/libdm/stats
 LVMINTERNAL_LIBS = $(top_builddir)/lib/liblvm-internal.a $(INTERNAL_LIBS)
 
 all: $(SUBDIRS) $(TARGETS)
@@ -534,6 +536,7 @@ DEFS+=-D_FILE_OFFSET_BITS=64
 
 ifneq (,$(LIB_SHARED))
 
+ifndef CUSTOM_LIB_SHARED_RULES
 TARGETS += $(LIB_SHARED).$(LIB_VERSION)
 $(LIB_SHARED).$(LIB_VERSION): $(OBJECTS) $(LDDEPS)
 	$(SHOW) "    [CC] $@"
@@ -549,6 +552,7 @@ endif
 $(LIB_SHARED): $(LIB_SHARED).$(LIB_VERSION)
 	$(SHOW) "    [LN] $@"
 	$(Q) $(LN_S) -f $(<F) $@
+endif
 
 CLEAN_TARGETS += $(LDDEPS) .exported_symbols_generated
 
@@ -595,7 +599,8 @@ cleandir:
 ifneq (,$(firstword $(CLEAN_DIRS)))
 	$(Q) $(RM) -r $(CLEAN_DIRS)
 endif
-	$(Q) $(RM) $(OBJECTS) $(TARGETS) $(CLEAN_TARGETS) core
+	$(Q) $(RM) $(OBJECTS) $(TARGETS) $(CLEAN_TARGETS)
+	$(Q) test ! -f core || $(RM) core
 
 clean: $(SUBDIRS.clean) cleandir
 
@@ -610,12 +615,14 @@ endif
 	$(Q) set -e; \
 	( cat $(srcdir)/.exported_symbols; \
 	  if test -n "$(EXPORTED_HEADER)"; then \
-		$(CC) -E -P $(INCLUDES) $(DEFS) $(EXPORTED_HEADER) | \
+		$(CC) -E -P $(INCLUDES) $(DEFS) -DDM_EXPORT_SYMBOL_COLLECTION $(EXPORTED_HEADER) | \
 		$(SED) -ne "/^typedef|}/!s/.*[ *]\($(EXPORTED_FN_PREFIX)_[a-z0-9_]*\)(.*/\1/p"; \
 	  fi \
 	) > $@
 
 EXPORTED_UC := $(shell echo $(EXPORTED_FN_PREFIX) | tr '[a-z]' '[A-Z]')
+
+ifndef CUSTOM_EXPORT_SYM
 EXPORTED_SYMBOLS := $(wildcard $(srcdir)/.exported_symbols.Base $(srcdir)/.exported_symbols.$(EXPORTED_UC)_[0-9_]*[0-9])
 
 .export.sym: .exported_symbols_generated $(EXPORTED_SYMBOLS)
@@ -637,6 +644,7 @@ else
 		echo "}$$LAST;";\
 		LAST=" $${i##*.}";\
 	done > $@
+endif
 endif
 
 ifeq ("$(USE_TRACKING)","yes")

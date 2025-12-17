@@ -14,7 +14,6 @@
 
 #include "lib/device/bcache.h"
 
-#include "base/data-struct/radix-tree.h"
 #include "lib/log/lvm-logging.h"
 #include "lib/log/log.h"
 
@@ -136,7 +135,7 @@ struct async_engine {
 
 static struct async_engine *_to_async(struct io_engine *e)
 {
-	return container_of(e, struct async_engine, e);
+	return dm_container_of(e, struct async_engine, e);
 }
 
 static void _async_destroy(struct io_engine *ioe)
@@ -421,7 +420,7 @@ struct sync_engine {
 
 static struct sync_engine *_to_sync(struct io_engine *e)
 {
-        return container_of(e, struct sync_engine, e);
+        return dm_container_of(e, struct sync_engine, e);
 }
 
 static void _sync_destroy(struct io_engine *ioe)
@@ -689,7 +688,7 @@ struct bcache {
 	struct dm_list clean;
 	struct dm_list io_pending;
 
-	struct radix_tree *rtree;
+	struct dm_radix_tree *rtree;
 
 	/*
 	 * Statistics
@@ -717,12 +716,12 @@ union key {
 static struct block *_block_lookup(struct bcache *cache, int di, uint64_t i)
 {
 	union key k;
-	union radix_value v;
+	union dm_radix_value v;
 
 	k.parts.di = di;
 	k.parts.b = i;
 
-	if (radix_tree_lookup(cache->rtree, k.bytes, sizeof(k.bytes), &v))
+	if (dm_radix_tree_lookup(cache->rtree, k.bytes, sizeof(k.bytes), &v))
 		return v.ptr;
 
 	return NULL;
@@ -731,13 +730,13 @@ static struct block *_block_lookup(struct bcache *cache, int di, uint64_t i)
 static bool _block_insert(struct block *b)
 {
         union key k;
-        union radix_value v;
+        union dm_radix_value v;
 
         k.parts.di = b->di;
         k.parts.b = b->index;
         v.ptr = b;
 
-	return radix_tree_insert(b->cache->rtree, k.bytes, sizeof(k.bytes), v);
+	return dm_radix_tree_insert(b->cache->rtree, k.bytes, sizeof(k.bytes), v);
 }
 
 static void _block_remove(struct block *b)
@@ -747,7 +746,7 @@ static void _block_remove(struct block *b)
         k.parts.di = b->di;
         k.parts.b = b->index;
 
-	(void) radix_tree_remove(b->cache->rtree, k.bytes, sizeof(k.bytes));
+	(void) dm_radix_tree_remove(b->cache->rtree, k.bytes, sizeof(k.bytes));
 }
 
 //----------------------------------------------------------------
@@ -1149,7 +1148,7 @@ struct bcache *bcache_create(sector_t block_sectors, unsigned nr_cache_blocks,
 	dm_list_init(&cache->clean);
 	dm_list_init(&cache->io_pending);
 
-        cache->rtree = radix_tree_create(NULL, NULL);
+        cache->rtree = dm_radix_tree_create(NULL, NULL);
 	if (!cache->rtree) {
 		cache->engine->destroy(cache->engine);
 		free(cache);
@@ -1165,7 +1164,7 @@ struct bcache *bcache_create(sector_t block_sectors, unsigned nr_cache_blocks,
 
 	if (!_init_free_list(cache, nr_cache_blocks, _pagesize)) {
 		cache->engine->destroy(cache->engine);
-		radix_tree_destroy(cache->rtree);
+		dm_radix_tree_destroy(cache->rtree);
 		free(cache);
 		return NULL;
 	}
@@ -1174,7 +1173,7 @@ struct bcache *bcache_create(sector_t block_sectors, unsigned nr_cache_blocks,
 
 	if (!(_fd_table = malloc(sizeof(int) * _fd_table_size))) {
 		cache->engine->destroy(cache->engine);
-		radix_tree_destroy(cache->rtree);
+		dm_radix_tree_destroy(cache->rtree);
 		free(cache);
 		return NULL;
 	}
@@ -1193,7 +1192,7 @@ void bcache_destroy(struct bcache *cache)
 	if (!bcache_flush(cache))
 		stack;
 	_exit_free_list(cache);
-	radix_tree_destroy(cache->rtree);
+	dm_radix_tree_destroy(cache->rtree);
 	cache->engine->destroy(cache->engine);
 	free(cache);
 	free(_fd_table);
@@ -1360,11 +1359,11 @@ bool bcache_invalidate(struct bcache *cache, int di, block_address i)
 
 struct invalidate_iterator {
 	bool success;
-	struct radix_tree_iterator it;
+	struct dm_radix_tree_iterator it;
 };
 
-static bool _writeback_v(struct radix_tree_iterator *it,
-                         const void *kb, size_t keylen, union radix_value v)
+static bool _writeback_v(struct dm_radix_tree_iterator *it,
+                         const void *kb, size_t keylen, union dm_radix_value v)
 {
 	struct block *b = v.ptr;
 
@@ -1374,11 +1373,11 @@ static bool _writeback_v(struct radix_tree_iterator *it,
 	return true;
 }
 
-static bool _invalidate_v(struct radix_tree_iterator *it,
-                          const void *kb, size_t keylen, union radix_value v)
+static bool _invalidate_v(struct dm_radix_tree_iterator *it,
+                          const void *kb, size_t keylen, union dm_radix_value v)
 {
 	struct block *b = v.ptr;
-	struct invalidate_iterator *iit = container_of(it, struct invalidate_iterator, it);
+	struct invalidate_iterator *iit = dm_container_of(it, struct invalidate_iterator, it);
 
 	if (b->error || _test_flags(b, BF_DIRTY)) {
 		log_warn("WARNING: bcache_invalidate: block (%d, %llu) still dirty.",
@@ -1410,24 +1409,24 @@ bool bcache_invalidate_di(struct bcache *cache, int di)
 	k.parts.di = di;
 
 	it.it.visit = _writeback_v;
-	radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it.it);
+	dm_radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it.it);
 
 	_wait_all(cache);
 
 	it.success = true;
 	it.it.visit = _invalidate_v;
-	radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it.it);
+	dm_radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it.it);
 
 	if (it.success)
-		(void) radix_tree_remove_prefix(cache->rtree, k.bytes, sizeof(k.parts.di));
+		(void) dm_radix_tree_remove_prefix(cache->rtree, k.bytes, sizeof(k.parts.di));
 
 	return it.success;
 }
 
 //----------------------------------------------------------------
 
-static bool _abort_v(struct radix_tree_iterator *it,
-                     const void *kb, size_t keylen, union radix_value v)
+static bool _abort_v(struct dm_radix_tree_iterator *it,
+                     const void *kb, size_t keylen, union dm_radix_value v)
 {
 	struct block *b = v.ptr;
 
@@ -1448,13 +1447,13 @@ static bool _abort_v(struct radix_tree_iterator *it,
 void bcache_abort_di(struct bcache *cache, int di)
 {
 	union key k;
-	struct radix_tree_iterator it;
+	struct dm_radix_tree_iterator it;
 
 	k.parts.di = di;
 
 	it.visit = _abort_v;
-	radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it);
-	(void) radix_tree_remove_prefix(cache->rtree, k.bytes, sizeof(k.parts.di));
+	dm_radix_tree_iterate(cache->rtree, k.bytes, sizeof(k.parts.di), &it);
+	(void) dm_radix_tree_remove_prefix(cache->rtree, k.bytes, sizeof(k.parts.di));
 }
 
 //----------------------------------------------------------------

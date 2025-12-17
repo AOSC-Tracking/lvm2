@@ -15,8 +15,7 @@
 #ifndef BCACHE_H
 #define BCACHE_H
 
-#include "device_mapper/all.h"
-#include "base/memory/container_of.h"
+#include "libdm/libdevmapper.h"
 
 #include <linux/fs.h>
 #include <stdint.h>

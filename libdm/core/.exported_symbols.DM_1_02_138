@@ -1,0 +1,4 @@
+dm_tree_node_add_cache_target
+dm_tree_node_add_raid_target_with_params_v2
+dm_tree_node_add_writecache_target
+dm_get_status_writecache

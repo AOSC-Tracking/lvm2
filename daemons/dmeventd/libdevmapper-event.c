@@ -14,8 +14,8 @@
 
 #include "libdevmapper-event.h"
 #include "dmeventd.h"
+#include "libdm/libdevmapper.h"
 #include "libdm/misc/dm-logging.h"
-#include "base/memory/zalloc.h"
 
 #include "lib/misc/intl.h"
 
@@ -60,7 +60,7 @@ struct dm_event_handler *dm_event_handler_create(void)
 {
 	struct dm_event_handler *dmevh;
 
-	if (!(dmevh = zalloc(sizeof(*dmevh)))) {
+	if (!(dmevh = dm_zalloc(sizeof(*dmevh)))) {
 		log_error("Failed to allocate event handler.");
 		return NULL;
 	}

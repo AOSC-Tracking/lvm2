@@ -15,7 +15,7 @@
 #ifndef _LVM_UTIL_H
 #define _LVM_UTIL_H
 
-#include "libdm/libdevmapper.h"
+#include "libdm/base/libdevmapper-base.h"
 
 /* Use wrapper for checked results */
 static inline __attribute__((warn_unused_result))

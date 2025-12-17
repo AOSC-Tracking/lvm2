@@ -13,15 +13,13 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
-#include "base/data-struct/radix-tree.h"
 #include "lib/misc/lib.h"
 #include "lib/device/dev-type.h"
 #include "lib/device/device_id.h"
 #include "lib/label/label.h"
 #include "lib/config/config.h"
 #include "lib/commands/toolcontext.h"
-#include "device_mapper/misc/dm-ioctl.h"
+#include "libdm/misc/dm-ioctl.h"
 #include "lib/activate/activate.h"
 #include "lib/misc/lvm-string.h"
 #include "lib/mm/xlate.h"
@@ -37,7 +35,7 @@
 #include <sys/file.h>
 
 struct dev_iter {
-	union radix_value *values;
+	union dm_radix_value *values;
 	struct dev_filter *filter;
 	unsigned nr_values;
 	unsigned pos;
@@ -50,14 +48,14 @@ struct dir_list {
 
 static struct {
 	struct dm_pool *mem;
-	struct radix_tree *names;
+	struct dm_radix_tree *names;
 	struct dm_hash_table *vgid_index;
 	struct dm_hash_table *lvid_index;
 	struct dm_list *dm_devs; /* dm_active_device structs with dm UUIDs from DM_DEVICE_LIST (when available) */
-	struct radix_tree *dm_uuids; /* references dm_devs entries */
-	struct radix_tree *dm_devnos; /* references dm_devs entries */
-	struct radix_tree *sysfs_only_devices; /* see comments in _get_device_for_sysfs_dev_name_using_devno */
-	struct radix_tree *devices;
+	struct dm_radix_tree *dm_uuids; /* references dm_devs entries */
+	struct dm_radix_tree *dm_devnos; /* references dm_devs entries */
+	struct dm_radix_tree *sysfs_only_devices; /* see comments in _get_device_for_sysfs_dev_name_using_devno */
+	struct dm_radix_tree *devices;
 	struct dm_regex *preferred_names_matcher;
 	const char *dev_dir;
 	int use_dm_devs_cache;
@@ -294,7 +292,7 @@ static int _add_alias(struct device *dev, const char *path, enum add_hash hash)
 	size_t path_len = strlen(path);
 
 	if (hash == REHASH)
-		if (!radix_tree_remove(_cache.names, path, path_len))
+		if (!dm_radix_tree_remove(_cache.names, path, path_len))
 			stack;
 
 	/* Is name already there? */
@@ -326,7 +324,7 @@ static int _add_alias(struct device *dev, const char *path, enum add_hash hash)
 		dm_list_add_h(&dev->aliases, &sl->list);
 out:
 	if ((hash != NO_HASH) &&
-	    !radix_tree_insert_ptr(_cache.names, path, path_len, dev)) {
+	    !dm_radix_tree_insert_ptr(_cache.names, path, path_len, dev)) {
 		log_error("Couldn't add name to hash in dev cache.");
 		return 0;
 	}
@@ -435,19 +433,19 @@ static struct dm_list *_get_or_add_list_by_index_key(struct dm_hash_table *idx, 
 	return list;
 }
 
-static bool _dev_cache_insert_devno(struct radix_tree *rt, dev_t devno, void *dev)
+static bool _dev_cache_insert_devno(struct dm_radix_tree *rt, dev_t devno, void *dev)
 {
-	union radix_value v = { .ptr = dev };
+	union dm_radix_value v = { .ptr = dev };
 	uint32_t key = _shuffle_devno(devno);
 
-	return radix_tree_insert(rt, &key, sizeof(key), v);
+	return dm_radix_tree_insert(rt, &key, sizeof(key), v);
 }
 
-static struct device *_dev_cache_get_dev_by_devno(struct radix_tree *rt, dev_t devno)
+static struct device *_dev_cache_get_dev_by_devno(struct dm_radix_tree *rt, dev_t devno)
 {
 	uint32_t key = _shuffle_devno(devno);
 
-	return radix_tree_lookup_ptr(rt, &key, sizeof(key));
+	return dm_radix_tree_lookup_ptr(rt, &key, sizeof(key));
 }
 
 static struct device *_insert_sysfs_dev(dev_t devno, const char *devname)
@@ -697,7 +695,7 @@ void dev_cache_failed_path(struct device *dev, const char *path)
 {
 	struct dm_str_list *strl;
 
-	if (!radix_tree_remove(_cache.names, path, strlen(path)))
+	if (!dm_radix_tree_remove(_cache.names, path, strlen(path)))
 		stack;
 
 	dm_list_iterate_items(strl, &dev->aliases) {
@@ -1189,7 +1187,7 @@ static void _drop_all_aliases(struct device *dev)
 
 	dm_list_iterate_items_safe(strl, strl2, &dev->aliases) {
 		log_debug("Drop alias for %u:%u %s.", MAJOR(dev->dev), MINOR(dev->dev), strl->str);
-		if (!radix_tree_remove(_cache.names, strl->str, strlen(strl->str)))
+		if (!dm_radix_tree_remove(_cache.names, strl->str, strlen(strl->str)))
 			stack;
 		dm_list_del(&strl->list);
 	}
@@ -1285,13 +1283,13 @@ void dm_devs_cache_destroy(void)
 
 	if (_cache.dm_devnos) {
 		log_debug_cache("Destroying DM devno cache.");
-		radix_tree_destroy(_cache.dm_devnos);
+		dm_radix_tree_destroy(_cache.dm_devnos);
 		_cache.dm_devnos = NULL;
 	}
 
 	if (_cache.dm_uuids) {
 		log_debug_cache("Destroying DM uuid cache.");
-		radix_tree_destroy(_cache.dm_uuids);
+		dm_radix_tree_destroy(_cache.dm_uuids);
 		_cache.dm_uuids = NULL;
 	}
 
@@ -1365,8 +1363,8 @@ int dm_devs_cache_update(void)
 	/* TODO: if _cache.dm_devs list is small, then skip the
 	   overhead of radix trees and just do list searches on dm_devs */
 
-	if (!(_cache.dm_devnos = radix_tree_create(NULL, NULL)) ||
-	    !(_cache.dm_uuids = radix_tree_create(NULL, NULL))) {
+	if (!(_cache.dm_devnos = dm_radix_tree_create(NULL, NULL)) ||
+	    !(_cache.dm_uuids = dm_radix_tree_create(NULL, NULL))) {
 		return_0; // FIXME
 	}
 
@@ -1375,11 +1373,11 @@ int dm_devs_cache_update(void)
 	dm_list_iterate_items(dm_dev, _cache.dm_devs) {
 		d = _shuffle_devno(dm_dev->devno);
 
-		if (!radix_tree_insert_ptr(_cache.dm_devnos, &d, sizeof(d), dm_dev))
+		if (!dm_radix_tree_insert_ptr(_cache.dm_devnos, &d, sizeof(d), dm_dev))
 			return_0;
 
 		if (dm_dev->uuid[0] &&
-		    !radix_tree_insert_ptr(_cache.dm_uuids, dm_dev->uuid, strlen(dm_dev->uuid), dm_dev))
+		    !dm_radix_tree_insert_ptr(_cache.dm_uuids, dm_dev->uuid, strlen(dm_dev->uuid), dm_dev))
 			return_0;
 	}
 
@@ -1413,7 +1411,7 @@ dm_devs_cache_get_by_devno(struct cmd_context *cmd, dev_t devno)
 	if (!_cache.dm_devnos)
 		return NULL;
 
-	return radix_tree_lookup_ptr(_cache.dm_devnos, &d, sizeof(d));
+	return dm_radix_tree_lookup_ptr(_cache.dm_devnos, &d, sizeof(d));
 }
 
 /* Find active DM device in devs array for given DM UUID */
@@ -1423,7 +1421,7 @@ dm_devs_cache_get_by_uuid(struct cmd_context *cmd, const char *dm_uuid)
 	if (!_cache.dm_uuids)
 		return NULL;
 
-	return radix_tree_lookup_ptr(_cache.dm_uuids, dm_uuid, strlen(dm_uuid));
+	return dm_radix_tree_lookup_ptr(_cache.dm_uuids, dm_uuid, strlen(dm_uuid));
 }
 
 int dev_cache_init(struct cmd_context *cmd)
@@ -1433,7 +1431,7 @@ int dev_cache_init(struct cmd_context *cmd)
 	if (!(_cache.mem = dm_pool_create("dev_cache", 10 * 1024)))
 		return_0;
 
-	if (!(_cache.names = radix_tree_create(NULL, NULL)) ||
+	if (!(_cache.names = dm_radix_tree_create(NULL, NULL)) ||
 	    !(_cache.vgid_index = dm_hash_create(30)) ||
 	    !(_cache.lvid_index = dm_hash_create(29))) {
 		dm_pool_destroy(_cache.mem);
@@ -1441,12 +1439,12 @@ int dev_cache_init(struct cmd_context *cmd)
 		return_0;
 	}
 
-	if (!(_cache.devices = radix_tree_create(NULL, NULL))) {
+	if (!(_cache.devices = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Couldn't create binary tree for dev-cache.");
 		goto bad;
 	}
 
-	if (!(_cache.sysfs_only_devices = radix_tree_create(NULL, NULL))) {
+	if (!(_cache.sysfs_only_devices = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Couldn't create binary tree for sysfs-only devices in dev cache.");
 		goto bad;
 	}
@@ -1470,7 +1468,7 @@ int dev_cache_init(struct cmd_context *cmd)
 }
 
 struct dev_visitor {
-	struct radix_tree_iterator it;
+	struct dm_radix_tree_iterator it;
 	int close_immediate;
 	int free;
 	unsigned num_open;
@@ -1478,11 +1476,11 @@ struct dev_visitor {
 /*
  * Returns number of devices still open.
  */
-static bool _visit_check_for_open_devices(struct radix_tree_iterator *it,
+static bool _visit_check_for_open_devices(struct dm_radix_tree_iterator *it,
 					  const void *key, size_t keylen,
-					  union radix_value v)
+					  union dm_radix_value v)
 {
-	struct dev_visitor *vt = container_of(it, struct dev_visitor, it);
+	struct dev_visitor *vt = dm_container_of(it, struct dev_visitor, it);
 	struct device *dev = v.ptr;
 
 	if (dev->fd >= 0) {
@@ -1510,7 +1508,7 @@ int dev_cache_check_for_open_devices(void)
 		.it.visit = _visit_check_for_open_devices,
 	};
 
-	radix_tree_iterate(_cache.names, NULL, 0, &vt.it);
+	dm_radix_tree_iterate(_cache.names, NULL, 0, &vt.it);
 
 	return vt.num_open;
 }
@@ -1525,7 +1523,7 @@ int dev_cache_exit(void)
 
 	if (_cache.names) {
 		/* check for open devices */
-		radix_tree_iterate(_cache.names, NULL, 0, &vt.it);
+		dm_radix_tree_iterate(_cache.names, NULL, 0, &vt.it);
 
 		if (vt.num_open)
 			log_error(INTERNAL_ERROR "%d device(s) were left open and have been closed.",
@@ -1538,7 +1536,7 @@ int dev_cache_exit(void)
 		dm_pool_destroy(_cache.mem);
 
 	if (_cache.names)
-		radix_tree_destroy(_cache.names);
+		dm_radix_tree_destroy(_cache.names);
 
 	if (_cache.vgid_index)
 		dm_hash_destroy(_cache.vgid_index);
@@ -1547,10 +1545,10 @@ int dev_cache_exit(void)
 		dm_hash_destroy(_cache.lvid_index);
 
 	if (_cache.devices)
-	       radix_tree_destroy(_cache.devices);
+	       dm_radix_tree_destroy(_cache.devices);
 
 	if (_cache.sysfs_only_devices)
-	       radix_tree_destroy(_cache.sysfs_only_devices);
+	       dm_radix_tree_destroy(_cache.sysfs_only_devices);
 
 	memset(&_cache, 0, sizeof(_cache));
 
@@ -1587,7 +1585,7 @@ int dev_cache_add_dir(const char *path)
 
 struct device *dev_cache_get_dev_by_name(const char *name)
 {
-	return radix_tree_lookup_ptr(_cache.names, name, strlen(name));
+	return dm_radix_tree_lookup_ptr(_cache.names, name, strlen(name));
 }
 
 static void _remove_alias(struct device *dev, const char *name)
@@ -1623,7 +1621,7 @@ void dev_cache_verify_aliases(struct device *dev)
 			log_debug("Drop alias for %u:%u invalid path %s %u:%u.",
 				  MAJOR(dev->dev), MINOR(dev->dev), strl->str,
 				  MAJOR(st.st_rdev), MINOR(st.st_rdev));
-			if (!radix_tree_remove(_cache.names, strl->str, strlen(strl->str)))
+			if (!dm_radix_tree_remove(_cache.names, strl->str, strlen(strl->str)))
 				stack;
 			dm_list_del(&strl->list);
 		}
@@ -1658,7 +1656,7 @@ static struct device *_dev_cache_get(struct cmd_context *cmd, const char *name, 
 			log_debug("Device path %s is invalid for %u:%u %s.",
 				  name, MAJOR(dev->dev), MINOR(dev->dev), dev_name(dev));
 
-			if (!radix_tree_remove(_cache.names, name, strlen(name)))
+			if (!dm_radix_tree_remove(_cache.names, name, strlen(name)))
 				stack;
 
 			_remove_alias(dev, name);
@@ -1866,7 +1864,7 @@ struct dev_iter *dev_iter_create(struct dev_filter *f, int unused)
 		return NULL;
 	}
 
-	if (!radix_tree_values(_cache.devices, NULL, 0,
+	if (!dm_radix_tree_values(_cache.devices, NULL, 0,
 			       &di->values, &di->nr_values)) {
 		log_error("dev_iter values allocation failed.");
 		free(di);

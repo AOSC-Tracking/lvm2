@@ -18,6 +18,8 @@
 
 // For canonicalize_file_name()
 #include "libdm/misc/dm-logging.h"
+#include "libdm/core/libdevmapper-core.h"
+#include "libdm/stats/libdevmapper-stats.h"
 #include "libdm/dm-tools/util.h"
 
 #ifdef __linux__

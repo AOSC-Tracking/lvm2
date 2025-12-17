@@ -21,7 +21,6 @@
 #include "lib/metadata/segtype.h"
 #include "lib/datastruct/str_list.h"
 #include "lib/locking/lvmlockd.h"
-#include "base/data-struct/radix-tree.h"
 
 #include <time.h>
 #include <sys/utsname.h>
@@ -1656,7 +1655,7 @@ int lv_set_name(struct logical_volume *lv, const char *lv_name)
 	int r;
 
 	if (lv->vg->lv_names && lv->name &&
-	    !radix_tree_remove(lv->vg->lv_names, lv->name, strlen(lv->name))) {
+	    !dm_radix_tree_remove(lv->vg->lv_names, lv->name, strlen(lv->name))) {
 		log_error("Cannot remove from lv_names LV %s", lv->name);
 		return 0;
 	}
@@ -1664,7 +1663,7 @@ int lv_set_name(struct logical_volume *lv, const char *lv_name)
 	lv->name = lv_name; /* NULL -> LV is removed from tree */
 
 	if (lv->vg->lv_names && lv->name &&
-	    (1 != (r = radix_tree_uniq_insert_ptr(lv->vg->lv_names, lv->name,
+	    (1 != (r = dm_radix_tree_uniq_insert_ptr(lv->vg->lv_names, lv->name,
 						  strlen(lv->name), lv)))) {
 		if (!r)
 			log_error("Cannot insert to lv_names LV %s", lv->name);

@@ -1,0 +1,13 @@
+prefix=@prefix@
+exec_prefix=@exec_prefix@
+libdir=@libdir@
+includedir=@includedir@
+
+Name: devmapper-core
+Description: device-mapper core library (ioctl, targets, dependency tree)
+Version: @DM_LIB_PATCHLEVEL@
+Cflags: -I${includedir}
+Libs: -L${libdir} -ldevmapper-core
+Requires: devmapper-base
+Requires.private: @SELINUX_PC@ @UDEV_PC@
+Libs.private: @RT_LIBS@ @PTHREAD_LIBS@

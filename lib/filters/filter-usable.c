@@ -12,7 +12,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/filters/filter.h"
 #include "lib/config/config.h"
@@ -85,7 +84,7 @@ struct dev_filter *usable_filter_create(struct cmd_context *cmd, struct dev_type
 	struct dev_usable_check_params *data;
 	struct dev_filter *f;
 
-	if (!(f = zalloc(sizeof(*f)))) {
+	if (!(f = dm_zalloc(sizeof(*f)))) {
 		log_error("Usable device filter allocation failed");
 		return NULL;
 	}
@@ -95,7 +94,7 @@ struct dev_filter *usable_filter_create(struct cmd_context *cmd, struct dev_type
 	f->use_count = 0;
 	f->name = "usable";
 
-	if (!(data = zalloc(sizeof(*data)))) {
+	if (!(data = dm_zalloc(sizeof(*data)))) {
 		log_error("Usable device filter mode allocation failed");
 		free(f);
 		return NULL;

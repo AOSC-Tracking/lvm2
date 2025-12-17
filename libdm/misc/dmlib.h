@@ -92,7 +92,6 @@
 #define DM_EXPORT_SYMBOL_BASE(func)
 #endif
 
-#include "libdm/libdevmapper.h"
 #include "libdm/dm-tools/util.h"
 #include "libdm/misc/dm-logging.h"
 

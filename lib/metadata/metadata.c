@@ -35,7 +35,6 @@
 #include "lib/locking/lvmlockd.h"
 #include "lib/device/persist.h"
 #include "lib/notify/lvmnotify.h"
-#include "base/data-struct/radix-tree.h"
 
 #include <time.h>
 #include <math.h>
@@ -1669,7 +1668,7 @@ struct lv_list *find_lv_in_vg(const struct volume_group *vg,
 		ptr = lv_name;
 
 	if (vg->lv_names) {
-		lv = radix_tree_lookup_ptr(vg->lv_names, ptr, strlen(ptr));
+		lv = dm_radix_tree_lookup_ptr(vg->lv_names, ptr, strlen(ptr));
 		return (lv) ? &lv->lvl : NULL;
 	}
 
@@ -1692,7 +1691,7 @@ struct logical_volume *find_lv_in_vg_by_lvid(const struct volume_group *vg,
 		/* Used only for committed read-only VG (which happens to be
 		 * the only user of this 'find' function.
 		 * ATM we do NOT update this radix_tree when LV is added/removed! */
-		return radix_tree_lookup_ptr(vg->lv_uuids, &lvid->id[1],
+		return dm_radix_tree_lookup_ptr(vg->lv_uuids, &lvid->id[1],
 					     sizeof(lvid->id[1]));
 
 	dm_list_iterate_items(lvl, &vg->lvs)
@@ -1775,7 +1774,7 @@ struct physical_volume *find_pv_by_pv_name(struct volume_group *vg, const char *
 		return NULL;
 	}
 
-	return radix_tree_lookup_ptr(vg->pv_names, pv_name, strlen(pv_name));
+	return dm_radix_tree_lookup_ptr(vg->pv_names, pv_name, strlen(pv_name));
 }
 
 /* Find segment at a given logical extent in an LV */
@@ -2163,12 +2162,12 @@ void lv_calculate_readahead(const struct logical_volume *lv, uint32_t *read_ahea
 }
 
 struct validate_hash {
-	struct radix_tree *lvname;
-	struct radix_tree *historical_lvname;
-	struct radix_tree *lvid;
-	struct radix_tree *historical_lvid;
-	struct radix_tree *pvid;
-	struct radix_tree *lv_lock_args;
+	struct dm_radix_tree *lvname;
+	struct dm_radix_tree *historical_lvname;
+	struct dm_radix_tree *lvid;
+	struct dm_radix_tree *historical_lvid;
+	struct dm_radix_tree *pvid;
+	struct dm_radix_tree *lv_lock_args;
 };
 
 /*
@@ -2186,7 +2185,7 @@ static int _lv_validate_references_single(struct logical_volume *lv, void *data)
 	unsigned s;
 	int r = 1;
 
-	if (lv != radix_tree_lookup_ptr(vhash->lvid, &lv->lvid.id[1],
+	if (lv != dm_radix_tree_lookup_ptr(vhash->lvid, &lv->lvid.id[1],
 					sizeof(lv->lvid.id[1]))) {
 		log_error(INTERNAL_ERROR
 			  "Referenced LV %s not listed in VG %s.",
@@ -2200,7 +2199,7 @@ static int _lv_validate_references_single(struct logical_volume *lv, void *data)
 				continue;
 			pv = seg_pv(lvseg, s);
 			/* look up the reference in vg->pvs */
-			if (pv != radix_tree_lookup_ptr(vhash->pvid, &pv->id,
+			if (pv != dm_radix_tree_lookup_ptr(vhash->pvid, &pv->id,
 							sizeof(pv->id))) {
 				log_error(INTERNAL_ERROR
 					  "Referenced PV %s not listed in VG %s.",
@@ -2329,7 +2328,7 @@ int vg_validate(struct volume_group *vg)
 	}
 
 	/* FIXME Also check there's no data/metadata overlap */
-	if (!(vhash.pvid = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.pvid = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Failed to allocate pvid hash.");
 		return 0;
 	}
@@ -2357,7 +2356,7 @@ int vg_validate(struct volume_group *vg)
 			r = 0;
 		}
 
-		if (1 != (rt = radix_tree_uniq_insert_ptr(vhash.pvid, &pvl->pv->id,
+		if (1 != (rt = dm_radix_tree_uniq_insert_ptr(vhash.pvid, &pvl->pv->id,
 							  sizeof(pvl->pv->id), pvl->pv))) {
 			r = 0;
 			if (!rt) {
@@ -2494,13 +2493,13 @@ int vg_validate(struct volume_group *vg)
 	if (!r)
 		goto out;
 
-	if (!(vhash.lvname = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.lvname = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Failed to allocate lv_name hash");
 		r = 0;
 		goto out;
 	}
 
-	if (!(vhash.lvid = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.lvid = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Failed to allocate uuid hash");
 		r = 0;
 		goto out;
@@ -2508,7 +2507,7 @@ int vg_validate(struct volume_group *vg)
 
 	/* For best CPU cache utilization do a separate pass for lvname and lvid */
 	dm_list_iterate_items(lvl, &vg->lvs)
-		if (1 != (rt = radix_tree_uniq_insert_ptr(vhash.lvname, lvl->lv->name,
+		if (1 != (rt = dm_radix_tree_uniq_insert_ptr(vhash.lvname, lvl->lv->name,
 							  strlen(lvl->lv->name), lvl))) {
 			r = 0;
 			if (!rt) {
@@ -2521,7 +2520,7 @@ int vg_validate(struct volume_group *vg)
 		}
 
 	dm_list_iterate_items(lvl, &vg->lvs)
-		if (1 != (rt = radix_tree_uniq_insert_ptr(vhash.lvid, &lvl->lv->lvid.id[1],
+		if (1 != (rt = dm_radix_tree_uniq_insert_ptr(vhash.lvid, &lvl->lv->lvid.id[1],
 							  sizeof(lvl->lv->lvid.id[1]), lvl->lv))) {
 			r = 0;
 			if (!rt) {
@@ -2587,7 +2586,7 @@ int vg_validate(struct volume_group *vg)
 	if (vg_max_lv_reached(vg))
 		stack;
 
-	if (!(vhash.lv_lock_args = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.lv_lock_args = dm_radix_tree_create(NULL, NULL))) {
 		log_error("Failed to allocate lv_lock_args hash");
 		r = 0;
 		goto out;
@@ -2680,14 +2679,14 @@ int vg_validate(struct volume_group *vg)
 				}
 
 				if (!strcmp(vg->lock_type, "sanlock")) {
-					if (radix_tree_lookup_ptr(vhash.lv_lock_args, lvl->lv->lock_args,
+					if (dm_radix_tree_lookup_ptr(vhash.lv_lock_args, lvl->lv->lock_args,
 								  strlen(lvl->lv->lock_args))) {
 						log_error(INTERNAL_ERROR "LV %s has duplicate lock_args %s.",
 							  display_lvname(lvl->lv), lvl->lv->lock_args);
 						r = 0;
 					}
 
-					if (!radix_tree_insert_ptr(vhash.lv_lock_args, lvl->lv->lock_args,
+					if (!dm_radix_tree_insert_ptr(vhash.lv_lock_args, lvl->lv->lock_args,
 								   strlen(lvl->lv->lock_args), lvl)) {
 						log_error("Failed to hash lvname.");
 						r = 0;
@@ -2712,12 +2711,12 @@ int vg_validate(struct volume_group *vg)
 		}
 	}
 
-	if (!(vhash.historical_lvname = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.historical_lvname = dm_radix_tree_create(NULL, NULL))) {
 		r = 0;
 		goto_out;
 	}
 
-	if (!(vhash.historical_lvid = radix_tree_create(NULL, NULL))) {
+	if (!(vhash.historical_lvid = dm_radix_tree_create(NULL, NULL))) {
 		r = 0;
 		goto_out;
 	}
@@ -2749,7 +2748,7 @@ int vg_validate(struct volume_group *vg)
 			r = 0;
 		}
 
-		if (1 != (rt = radix_tree_uniq_insert_ptr(vhash.historical_lvname, hlv->name,
+		if (1 != (rt = dm_radix_tree_uniq_insert_ptr(vhash.historical_lvname, hlv->name,
 							  strlen(hlv->name), hlv))) {
 			r = 0;
 			if (!rt) {
@@ -2760,7 +2759,7 @@ int vg_validate(struct volume_group *vg)
 				  hlv->name, vg->name);
 		}
 
-		if (1 != (rt = radix_tree_uniq_insert_ptr(vhash.historical_lvid, &hlv->lvid.id[1],
+		if (1 != (rt = dm_radix_tree_uniq_insert_ptr(vhash.historical_lvid, &hlv->lvid.id[1],
 							  sizeof(hlv->lvid.id[1]), hlv))) {
 			r = 0;
 			if (!rt) {
@@ -2773,7 +2772,7 @@ int vg_validate(struct volume_group *vg)
 				  uuid, hlv->name, vg->name);
 		}
 
-		if (radix_tree_lookup_ptr(vhash.lvname, hlv->name, strlen(hlv->name))) {
+		if (dm_radix_tree_lookup_ptr(vhash.lvname, hlv->name, strlen(hlv->name))) {
 			log_error(INTERNAL_ERROR "Name %s appears as live and historical LV at the same time in VG %s.",
 				  hlv->name, vg->name);
 			r = 0;
@@ -2787,17 +2786,17 @@ int vg_validate(struct volume_group *vg)
 	}
 out:
 	if (vhash.lvid)
-		radix_tree_destroy(vhash.lvid);
+		dm_radix_tree_destroy(vhash.lvid);
 	if (vhash.lvname)
-		radix_tree_destroy(vhash.lvname);
+		dm_radix_tree_destroy(vhash.lvname);
 	if (vhash.historical_lvid)
-		radix_tree_destroy(vhash.historical_lvid);
+		dm_radix_tree_destroy(vhash.historical_lvid);
 	if (vhash.historical_lvname)
-		radix_tree_destroy(vhash.historical_lvname);
+		dm_radix_tree_destroy(vhash.historical_lvname);
 	if (vhash.pvid)
-		radix_tree_destroy(vhash.pvid);
+		dm_radix_tree_destroy(vhash.pvid);
 	if (vhash.lv_lock_args)
-		radix_tree_destroy(vhash.lv_lock_args);
+		dm_radix_tree_destroy(vhash.lv_lock_args);
 
 	return r;
 }
@@ -4348,16 +4347,16 @@ const struct logical_volume *lv_committed(const struct logical_volume *lv)
 	vg = lv->vg->vg_committed;
 
 	if (!vg->lv_uuids &&
-	    (vg->lv_uuids = radix_tree_create(NULL, NULL)))
+	    (vg->lv_uuids = dm_radix_tree_create(NULL, NULL)))
 		/* Create radix_tree for the 'committed' VG, that should
 		 * never be modified and is only used for 'activation'
 		 * so the tree need to constructed just once. */
 		dm_list_iterate_items(lvl, &vg->lvs) {
-			if (!(r = radix_tree_uniq_insert_ptr(vg->lv_uuids,
+			if (!(r = dm_radix_tree_uniq_insert_ptr(vg->lv_uuids,
 								 &lvl->lv->lvid.id[1],
 								 sizeof(lvl->lv->lvid.id[1]),
 								 lvl->lv))) {
-				radix_tree_destroy(vg->lv_uuids);
+				dm_radix_tree_destroy(vg->lv_uuids);
 				vg->lv_uuids = NULL; /* fallback to linear search */
 				break;
 			}

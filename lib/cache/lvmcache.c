@@ -13,7 +13,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
-#include "base/memory/zalloc.h"
 #include "lib/misc/lib.h"
 #include "lib/cache/lvmcache.h"
 #include "lib/commands/toolcontext.h"
@@ -227,7 +226,7 @@ void lvmcache_get_bad_mdas(struct cmd_context *cmd,
 
 	dm_list_iterate_items(info, &vginfo->infos) {
 		dm_list_iterate_items_safe(mda, mda2, &info->bad_mdas) {
-			if (!(mdal = zalloc(sizeof(*mdal))))
+			if (!(mdal = dm_zalloc(sizeof(*mdal))))
 				continue;
 			mdal->mda = mda;
 			dm_list_add(bad_mda_list, &mdal->list);
@@ -251,7 +250,7 @@ void lvmcache_get_mdas(struct cmd_context *cmd,
 
 	dm_list_iterate_items(info, &vginfo->infos) {
 		dm_list_iterate_items_safe(mda, mda2, &info->mdas) {
-			if (!(mdal = zalloc(sizeof(*mdal))))
+			if (!(mdal = dm_zalloc(sizeof(*mdal))))
 				continue;
 			mdal->mda = mda;
 			dm_list_add(mda_list, &mdal->list);
@@ -887,7 +886,7 @@ next:
 
 			/* Have caller add dev_mpath to lvmcache. */
 			log_debug("Using multipath device %s for PVID %s.", dev_name(dev_mpath), pvid);
-			if ((devl_add = zalloc(sizeof(*devl_add)))) {
+			if ((devl_add = dm_zalloc(sizeof(*devl_add)))) {
 				devl_add->dev = dev_mpath;
 				dm_list_add(add_cache_devs, &devl_add->list);
 			}
@@ -957,7 +956,7 @@ next:
 
 			/* Have caller add dev_md to lvmcache. */
 			log_debug("Using md device %s for PVID %s.", dev_name(dev_md), pvid);
-			if ((devl_add = zalloc(sizeof(*devl_add)))) {
+			if ((devl_add = dm_zalloc(sizeof(*devl_add)))) {
 				devl_add->dev = dev_md;
 				dm_list_add(add_cache_devs, &devl_add->list);
 			}
@@ -987,7 +986,7 @@ next:
 
 			/* Have caller add dev_md to lvmcache. */
 			log_debug("Using md device %s for PVID %s.", dev_name(dev_md), pvid);
-			if ((devl_add = zalloc(sizeof(*devl_add)))) {
+			if ((devl_add = dm_zalloc(sizeof(*devl_add)))) {
 				devl_add->dev = dev_md;
 				dm_list_add(add_cache_devs, &devl_add->list);
 			}
@@ -1266,7 +1265,7 @@ next:
 
 		dm_list_move(add_cache_devs, &devl_add->list);
 
-		if ((devl_del = zalloc(sizeof(*devl_del)))) {
+		if ((devl_del = dm_zalloc(sizeof(*devl_del)))) {
 			devl_del->dev = info->dev;
 			dm_list_add(del_cache_devs, &devl_del->list);
 		}
@@ -1855,7 +1854,7 @@ static int _lvmcache_update_vgname(struct cmd_context *cmd,
 	 * Add vginfo for orphan VG
 	 */
 	if (!info) {
-		if (!(vginfo = zalloc(sizeof(*vginfo)))) {
+		if (!(vginfo = dm_zalloc(sizeof(*vginfo)))) {
 			log_error("lvmcache adding vg list alloc failed %s", vgname);
 			return 0;
 		}
@@ -1906,7 +1905,7 @@ static int _lvmcache_update_vgname(struct cmd_context *cmd,
 
 		log_debug_cache("lvmcache adding vginfo for %s %s", vgname, vgid_dashed);
 
-		if (!(vginfo = zalloc(sizeof(*vginfo)))) {
+		if (!(vginfo = dm_zalloc(sizeof(*vginfo)))) {
 			log_error("lvmcache adding vg list alloc failed %s", vgname);
 			return 0;
 		}
@@ -2449,7 +2448,7 @@ static struct lvmcache_info * _create_info(struct labeller *labeller, struct dev
 
 	if (!(label = label_create(labeller)))
 		return_NULL;
-	if (!(info = zalloc(sizeof(*info)))) {
+	if (!(info = dm_zalloc(sizeof(*info)))) {
 		log_error("lvmcache_info allocation failed");
 		label_destroy(label);
 		return NULL;
@@ -2537,7 +2536,7 @@ struct lvmcache_info *lvmcache_add(struct cmd_context *cmd, struct labeller *lab
 				 * use it.
 				 */
 
-				if (!(devl = zalloc(sizeof(*devl))))
+				if (!(devl = dm_zalloc(sizeof(*devl))))
 					return_NULL;
 				devl->dev = dev;
 

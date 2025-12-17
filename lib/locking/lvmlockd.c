@@ -453,7 +453,7 @@ static void _lockd_retrieve_vg_pv_list(struct volume_group *vg,
 	}
 
 	/* Allocate buffer for PV list */
-	lock_pvs->path = zalloc(sizeof(*lock_pvs->path) * pv_num);
+	lock_pvs->path = dm_zalloc(sizeof(*lock_pvs->path) * pv_num);
 	if (!lock_pvs->path) {
 		log_error("Fail to allocate PV list for VG %s", vg->name);
 		return;
@@ -524,7 +524,7 @@ static void _lockd_retrieve_lv_pv_list(struct volume_group *vg,
 	}
 
 	/* Allocate buffer for PV list */
-	lock_pvs->path = zalloc(sizeof(*lock_pvs->path) * pv_num);
+	lock_pvs->path = dm_zalloc(sizeof(*lock_pvs->path) * pv_num);
 	if (!lock_pvs->path) {
 		log_error("Fail to allocate PV list for %s/%s", vg->name, lv_name);
 		return;

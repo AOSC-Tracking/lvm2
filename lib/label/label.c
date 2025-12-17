@@ -14,7 +14,6 @@
  */
 
 #include "lib/misc/lib.h"
-#include "base/memory/zalloc.h"
 #include "lib/label/label.h"
 #include "lib/misc/crc.h"
 #include "lib/mm/xlate.h"
@@ -239,7 +238,7 @@ struct label *label_create(struct labeller *labeller)
 {
 	struct label *label;
 
-	if (!(label = zalloc(sizeof(*label)))) {
+	if (!(label = dm_zalloc(sizeof(*label)))) {
 		log_error("label allocation failed");
 		return NULL;
 	}
@@ -1304,7 +1303,7 @@ int label_scan(struct cmd_context *cmd)
 		return 0;
 	}
 	while ((dev = dev_iter_get(cmd, iter))) {
-		if (!(devl = zalloc(sizeof(*devl))))
+		if (!(devl = dm_zalloc(sizeof(*devl))))
 			continue;
 		devl->dev = dev;
 		dm_list_add(&all_devs, &devl->list);
@@ -1729,7 +1728,7 @@ int label_scan_dev(struct cmd_context *cmd, struct device *dev)
 	int failed = 0;
 
 	/* scanning is done by list, so make a single item list for this dev */
-	if (!(devl = zalloc(sizeof(*devl))))
+	if (!(devl = dm_zalloc(sizeof(*devl))))
 		return 0;
 	devl->dev = dev;
 	dm_list_init(&one_dev);

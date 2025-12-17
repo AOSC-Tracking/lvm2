@@ -16,6 +16,7 @@
 
 #include "libdm/misc/dm-logging.h"
 #include "libdaemon/server/daemon-stray.h" /* daemon_close_stray_fds() from libdaemon */
+#include "libdm/stats/libdevmapper-stats.h"
 #include "util.h"
 
 #ifdef __linux__

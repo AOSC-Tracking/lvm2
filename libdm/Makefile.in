@@ -17,47 +17,49 @@ top_srcdir = @top_srcdir@
 top_builddir = @top_builddir@
 abs_srcdir = @abs_srcdir@
 
-SUBDIRS=dm-tools
+SUBDIRS=base core stats dm-tools
 
-SOURCES =\
-	datastruct/bitset.c \
-	datastruct/hash.c \
-	datastruct/list.c \
-	libdm-common.c \
-	libdm-config.c \
-	libdm-deptree.c \
-	libdm-file.c \
-	libdm-report.c \
-	libdm-stats.c \
-	libdm-string.c \
-	libdm-targets.c \
-	libdm-timestamp.c \
-	mm/dbg_malloc.c \
-	mm/pool.c \
-	regex/matcher.c \
-	regex/parse_rx.c \
-	regex/ttree.c \
-	$(interface)/libdm-iface.c
-
-INCLUDES = -I$(srcdir)/$(interface)
+INCLUDES = -I$(srcdir) -I$(srcdir)/base -I$(srcdir)/core -I$(srcdir)/stats
 
 ifeq ("@STATIC_LINK@", "yes")
-LIB_STATIC = $(interface)/libdevmapper.a
+LIB_STATIC = libdevmapper.a
 endif
 
 ifeq ("@SHARED_LINK@", "yes")
-LIB_SHARED = $(interface)/libdevmapper.$(LIB_SUFFIX)
+LIB_SHARED = libdevmapper.$(LIB_SUFFIX)
 LIB_VERSION = $(LIB_VERSION_DM)
-TARGETS = libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION) .symver_check
+TARGETS = libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION)
 endif
-
-CFLOW_LIST = $(SOURCES)
-CFLOW_LIST_TARGET = libdevmapper.cflow
 
 EXPORTED_HEADER = $(srcdir)/libdevmapper.h
 EXPORTED_FN_PREFIX = dm
 
-include $(top_builddir)/libdm/make.tmpl
+# The wrapper library provides version nodes that match the split libraries.
+# The actual versioned symbols are provided by the split libraries themselves.
+SPLIT_LIBS = base core stats
+
+# Custom build rules for shared library and export symbols are defined below
+CUSTOM_LIB_SHARED_RULES = yes
+CUSTOM_EXPORT_SYM = yes
+
+include $(top_builddir)/make.tmpl
+
+# Collect versioned symbol files from split libraries to extract version node names
+EXPORTED_SYMBOLS := $(foreach lib,$(SPLIT_LIBS),$(wildcard $(srcdir)/$(lib)/.exported_symbols.Base $(srcdir)/$(lib)/.exported_symbols.$(EXPORTED_UC)_[0-9_]*[0-9]))
+
+# Override .export.sym to generate version nodes (without symbol names)
+# The version nodes declare that libdevmapper provides these versions,
+# while the actual symbols are resolved from the split libraries at runtime.
+.export.sym: $(EXPORTED_SYMBOLS)
+	$(Q) set -e; \
+	ALL_VERSIONS=$$(for i in $(EXPORTED_SYMBOLS); do basename $$i; done | $(SED) 's/^\.exported_symbols\.//' | $(SORT) -u | $(SORT) -t_ -k3,3n); \
+	LAST=; \
+	for ver in $$ALL_VERSIONS; do \
+		echo "$${ver} {"; \
+		if test -z "$$LAST"; then echo "	local: *;"; fi; \
+		echo "}$$LAST;"; \
+		LAST=" $$ver"; \
+	done > $@
 
 PROGS_CFLAGS = $(UDEV_CFLAGS)
 
@@ -65,23 +67,43 @@ device-mapper: $(TARGETS)
 
 dm-tools.device-mapper: device-mapper
 
-libdevmapper.$(LIB_SUFFIX) libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION): $(LIB_SHARED)
-	$(SHOW) "    [LN] $<"
-	$(Q) $(LN_S) -f $< $@
+# Ensure proper build order for component libraries
+core.device-mapper: base.device-mapper
+stats.device-mapper: core.device-mapper
 
-# Check versioned build when default versioned symbol is present @@
-# also the older symbol is built-in
-.symver_check: $(LIB_SHARED)
-	$(SHOW) "    [CHECK] $<"
-	$(Q) if $(READELF) -Ws $< | grep -q dm_stats_create_region@@; then \
-	SYM=$$($(READELF) -Ws $< | grep dm_stats_create_region@DM_1_02_106); \
-	if test -n "$$SYM"; then touch $@; \
-	else echo >&2 "Missing versioned symbols in $<"; false; fi; \
-	else touch $@; fi
+# Wrapper library that re-exports all three component libraries
+# This is a stub that depends on the component .so files
+ifeq ("@SHARED_LINK@", "yes")
+libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION): stats.device-mapper
+	$(SHOW) "    [CC] $@"
+	$(Q) $(CC) $(CFLAGS) $(CLDFLAGS) -shared -Wl,-soname,libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION_DM) \
+		-L$(top_builddir)/libdm/base -L$(top_builddir)/libdm/core -L$(top_builddir)/libdm/stats \
+		-Wl,--no-as-needed -ldevmapper-stats -ldevmapper-core -ldevmapper-base \
+		-o $@
+
+libdevmapper.$(LIB_SUFFIX): libdevmapper.$(LIB_SUFFIX).$(LIB_VERSION)
+	$(SHOW) "    [LN] $(<F)"
+	$(Q) $(LN_S) -f $(<F) $@
+endif
+
+ifeq ("@STATIC_LINK@", "yes")
+libdevmapper.a: stats.device-mapper
+	$(SHOW) "    [AR] $@"
+	$(Q) $(RM) $@
+	$(Q) $(AR) rsv $@ \
+		$(top_builddir)/libdm/base/*.o \
+		$(top_builddir)/libdm/base/datastruct/*.o \
+		$(top_builddir)/libdm/base/mm/*.o \
+		$(top_builddir)/libdm/base/regex/*.o \
+		$(top_builddir)/libdm/core/*.o \
+		$(top_builddir)/libdm/core/ioctl/*.o \
+		$(top_builddir)/libdm/core/raid/*.o \
+		$(top_builddir)/libdm/core/vdo/*.o \
+		$(top_builddir)/libdm/stats/*.o > /dev/null
+endif
 
 .PHONY: install_dynamic install_static install_include \
-	install_ioctl install_ioctl_static \
-	install_pkgconfig
+	install_pkgconfig install_component_libs
 
 INSTALL_TYPE = install_dynamic
 
@@ -93,7 +115,7 @@ ifeq ("@PKGCONFIG@", "yes")
   INSTALL_TYPE += install_pkgconfig
 endif
 
-install: $(INSTALL_TYPE) install_include
+install: $(INSTALL_TYPE) install_include install_component_libs
 
 install_device-mapper: install
 
@@ -101,24 +123,25 @@ install_include: $(srcdir)/libdevmapper.h
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(includedir)/$(<F)
 
-install_dynamic: install_@interface@
-
-install_static: install_@interface@_static
-
 ifeq ("@SHARED_LINK@", "yes")
-install_ioctl: install_lib_shared
+install_dynamic: install_lib_shared
 endif
+
 ifeq ("@STATIC_LINK@", "yes")
-install_ioctl: install_ioctl_static
+install_static: $(LIB_STATIC)
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/$(<F)
 endif
 
 install_pkgconfig: libdevmapper.pc
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(pkgconfigdir)/devmapper.pc
 
-install_ioctl_static: $(LIB_STATIC)
-	$(SHOW) "    [INSTALL] $<"
-	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/$(<F)
+# Install component libraries
+install_component_libs:
+	$(MAKE) -C base install
+	$(MAKE) -C core install
+	$(MAKE) -C stats install
 
-CLEAN_TARGETS += ioctl/libdevmapper.a
+CLEAN_TARGETS += libdevmapper.a
 DISTCLEAN_TARGETS += libdevmapper.pc make.tmpl
